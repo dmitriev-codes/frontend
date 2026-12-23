@@ -14,9 +14,10 @@ cd ../infra && make up
 
 ## Локальная разработка
 
-Требуется Node.js 22+ и npm.
+Требуется Node.js 22+ и npm. Макеты, шрифты и стили лежат в подмодуле `design`:
 
 ```sh
+git submodule update --init
 cp .env.example .env
 npm ci
 npm run dev
@@ -60,3 +61,4 @@ docker run --rm -p 8080:80 personal-site-frontend
 
 - [ADR 0001: Стек фронтенда и способ подключения `design`](docs/adr/0001-stack-and-design.md)
 - [ADR 0002: Публикация и выкладка](docs/adr/0002-deployment.md)
+- [ADR 0003: Каркас кассы, данные и язык](docs/adr/0003-shell-and-i18n.md)
