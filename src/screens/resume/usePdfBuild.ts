@@ -5,7 +5,8 @@ import { tokens } from '../../design';
 
 export type PdfState =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'build'; readonly build: Build | null }
+  /** previous — прошлая сборка: стоит на чеке, пока не пришёл ответ на новую, чтобы чек не схлопывался. */
+  | { readonly kind: 'build'; readonly build: Build | null; readonly previous?: Build | null }
   | { readonly kind: 'failed'; readonly build: Build | null; readonly busy: boolean };
 
 const IDLE: PdfState = { kind: 'idle' };
@@ -33,7 +34,14 @@ export function usePdfBuild(apiUrl: string, lang: Lang) {
     const current = new AbortController();
     controller.current = current;
     const { signal } = current;
-    setState({ kind: 'build', build: null });
+    setState((prev) => ({
+      kind: 'build',
+      build: null,
+      previous:
+        prev.kind === 'idle'
+          ? null
+          : (prev.build ?? (prev.kind === 'build' ? prev.previous : null)),
+    }));
 
     const wait = () =>
       new Promise<void>((resolve) => {

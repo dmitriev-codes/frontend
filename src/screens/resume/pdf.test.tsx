@@ -144,6 +144,32 @@ describe('Собрать PDF', () => {
     expect(screen.getAllByText('Слишком часто, подождите').length).toBeGreaterThan(0);
   });
 
+  it('место под шаги занято заранее, а при повторной сборке прошлый чек стоит до ответа', async () => {
+    let answer: (value: Response) => void = () => undefined;
+    fetchMock
+      .mockReturnValueOnce(reply(build(1, { state: 'pending' }), 202))
+      .mockReturnValueOnce(reply(build(7)))
+      .mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
+    const { container } = renderScreen(<ResumeScreen />, makeContent());
+    const reserved = () => container.querySelectorAll('.pdf-reserve .row').length;
+
+    fireEvent.click(pdfKey());
+    await flush();
+    // шесть шагов и строка итога ждут своей очереди невидимыми
+    expect(reserved()).toBe(7);
+
+    await flush(tokens.timing.pdfStep);
+    expect(container.querySelector('.pdf-reserve')).toBeNull();
+
+    fireEvent.click(pdfKey());
+    await flush();
+    expect(within(tape()).getByText('7 FastAPI')).toBeInTheDocument();
+    answer(new Response(JSON.stringify(build(1, { job_id: 'job-2' })), { status: 202 }));
+    await flush();
+    expect(within(tape()).queryByText('7 FastAPI')).toBeNull();
+    expect(reserved()).toBe(7);
+  });
+
   it('язык сборки как у экрана', async () => {
     fetchMock.mockReturnValueOnce(reply(build(7, { lang: 'en', filename: 'resume-en.pdf' }), 202));
     renderScreen(<ResumeScreen />, makeContent(), 'en');

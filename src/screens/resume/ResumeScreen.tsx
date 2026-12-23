@@ -47,11 +47,26 @@ function stepLabel(build: Build, key: StepKey): MessageKey {
   return key === 'cache_check' && build.cached ? 'pdf.step.cacheHit' : STEP[key].label;
 }
 
+/** Сборка на чеке: новая, а пока на неё нет ответа — прошлая. */
+function shownBuild(pdf: PdfState): Build | null {
+  if (pdf.kind === 'idle') return null;
+  return pdf.build ?? (pdf.kind === 'build' ? (pdf.previous ?? null) : null);
+}
+
 function PdfPiece({ pdf, apiUrl }: { readonly pdf: PdfState; readonly apiUrl: string }) {
   const { t } = useI18n();
-  const build = pdf.kind === 'idle' ? null : pdf.build;
+  const build = shownBuild(pdf);
   const done = build?.state === 'done' && build.url;
   const count = build?.steps.length ?? 0;
+  // пока сборка идёт, место под оставшиеся шаги и итог занято: чек не растёт рывками в потоке
+  const reserve =
+    build &&
+    !build.cached &&
+    build.state !== 'done' &&
+    build.state !== 'failed' &&
+    pdf.kind === 'build'
+      ? Math.max(0, totalSteps(build) - count)
+      : 0;
 
   useEffect(() => {
     document.getElementById(PART_ID.pdf)?.lastElementChild?.scrollIntoView?.({ block: 'nearest' });
@@ -88,6 +103,17 @@ function PdfPiece({ pdf, apiUrl }: { readonly pdf: PdfState; readonly apiUrl: st
           </a>
           <Rule />
         </Piece>
+      ) : null}
+      {reserve ? (
+        <div className="pdf-reserve" aria-hidden="true">
+          {Array.from({ length: reserve }, (_, index) => (
+            <Row key={index} left={'\u00a0'} />
+          ))}
+          <Rule />
+          <Row kind="total" left={'\u00a0'} />
+          <span className="tape-link">{'\u00a0'}</span>
+          <Rule />
+        </div>
       ) : null}
       {pdf.kind === 'failed' ? (
         <Piece step>
@@ -250,7 +276,7 @@ export function ResumeScreen() {
   const readyFile = build?.state === 'done' && build.url ? build : null;
   const display =
     pdf.kind === 'failed' ? (
-      <Display text={t('pdf.failed')} source={pdf.busy ? t('pdf.busy') : undefined} live />
+      <Display text={t('pdf.failed')} source={pdf.busy ? t('pdf.busy') : '\u00a0'} live />
     ) : readyFile ? (
       <Display
         text={t('pdf.ready')}
@@ -272,7 +298,7 @@ export function ResumeScreen() {
         source={
           build
             ? `${t('pdf.step')} ${build.steps.length} ${t('pdf.of')} ${totalSteps(build)}`
-            : undefined
+            : '\u00a0'
         }
         live
       />
@@ -282,7 +308,7 @@ export function ResumeScreen() {
         source={
           profile
             ? `${t('resume.updatedLong')} ${formatLongDate(profile.resume_updated_at, lang)}`
-            : undefined
+            : '\u00a0'
         }
       />
     );
@@ -341,7 +367,7 @@ export function ResumeScreen() {
             <ResumeTape
               content={published.content}
               parts={parts}
-              pdf={<PdfPiece key={build?.job_id} pdf={pdf} apiUrl={apiUrl} />}
+              pdf={<PdfPiece key={shownBuild(pdf)?.job_id} pdf={pdf} apiUrl={apiUrl} />}
             />
           )}
         </WithContent>

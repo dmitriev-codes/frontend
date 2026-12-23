@@ -9,9 +9,13 @@
   text-underline-offset: 6px;
 }
 
-/* табло занимает место строки «Открыть resume.pdf» заранее: клавиши не уезжают, когда PDF готов */
-.screen-resume .display {
-  min-height: calc(85px + var(--display-gap) + 50px);
+/* строка под табло всегда занимает место ссылки «Открыть resume.pdf»: клавиши не уезжают, когда PDF готов */
+.screen-resume .display-source {
+  min-height: 50px;
+}
+
+.screen-resume .pdf-reserve {
+  visibility: hidden;
 }
 
 .screen-resume .key:disabled {
@@ -35,8 +39,8 @@
 }
 
 @media (max-width: 720px) {
-  .screen-resume .display {
-    min-height: calc(38px + var(--display-gap) + 29px);
+  .screen-resume .display-source {
+    min-height: 30px;
   }
 
   .screen-resume .status {
