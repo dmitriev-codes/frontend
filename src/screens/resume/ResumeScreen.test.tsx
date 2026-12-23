@@ -41,16 +41,18 @@ describe('ResumeScreen', () => {
     expect(within(tape()).getByText('второе')).toBeInTheDocument();
   });
 
-  it('PDF и JSON до этапа 5 не активны', () => {
-    renderScreen(<ResumeScreen />, makeContent());
-    expect(screen.getByRole('button', { name: 'Собрать PDF' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'JSON' })).toBeDisabled();
+  it('«JSON» ведёт на резюме в API на текущем языке', () => {
+    renderScreen(<ResumeScreen />, makeContent(), 'en');
+    expect(screen.getByRole('link', { name: 'JSON' })).toHaveAttribute(
+      'href',
+      '/api/resume.json?lang=en',
+    );
   });
 
   it('подписи на английском, содержимое как пришло из API', () => {
     renderScreen(<ResumeScreen />, makeContent(), 'en');
     fireEvent.click(screen.getByRole('button', { name: 'About me' }));
-    expect(screen.getByRole('button', { name: 'Build PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Build PDF' })).toBeEnabled();
     expect(screen.getByText('Абзац о себе.')).toBeInTheDocument();
   });
 });
