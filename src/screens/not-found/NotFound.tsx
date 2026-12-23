@@ -27,7 +27,7 @@ export function NotFound() {
           />
         </>
       }
-      controls={<SectionKeys />}
+      footer={<SectionKeys />}
       tape={
         <WithContent>
           {(published) => (

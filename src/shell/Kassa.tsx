@@ -11,7 +11,7 @@ interface Props {
   readonly status?: ReactNode;
   /** Клавиши под табло; на телефоне стоят над лентой. */
   readonly controls?: ReactNode;
-  /** Клавиши под controls; на телефоне прилипают к низу экрана. */
+  /** Клавиши под controls; на телефоне стоят под чеком и прилипают к низу экрана поверх него. */
   readonly footer?: ReactNode;
   /** Чек: <Tape> с кусками <Piece>. */
   readonly tape: ReactNode;
@@ -61,7 +61,7 @@ export function Kassa({
         </header>
         <main className="app-panel">
           {display ? <div className="app-display">{display}</div> : null}
-          {status}
+          {status ? <div className="app-status">{status}</div> : null}
           {controls ? <div className="app-controls">{controls}</div> : null}
           {footer ? <div className="app-footer">{footer}</div> : null}
           <Links />

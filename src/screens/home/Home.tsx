@@ -95,7 +95,7 @@ export function Home() {
   return (
     <Kassa
       display={<Board key={published?.lang} lines={lines.length ? lines : fallback} />}
-      controls={
+      footer={
         <SectionKeys except="home">
           <CutKey />
         </SectionKeys>
