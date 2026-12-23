@@ -63,7 +63,7 @@ export function Kassa({
             <LangKey />
             {title ? <span className="app-title">{title}</span> : null}
           </header>
-          <main className="app-panel">
+          <main className="app-panel" tabIndex={-1}>
             {display ? <div className="app-display">{display}</div> : null}
             {status ? <div className="app-status">{status}</div> : null}
             {controls ? <div className="app-controls">{controls}</div> : null}

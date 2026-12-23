@@ -18,6 +18,10 @@ export function Router({ children }: { readonly children: ReactNode }) {
     }
     setPath(next);
     window.scrollTo(0, 0);
+    // фокус не теряется на body: следующий Tab идёт по новому экрану
+    window.requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true }),
+    );
   }, []);
 
   const value = useMemo(() => ({ path, navigate }), [path, navigate]);

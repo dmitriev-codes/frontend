@@ -51,6 +51,10 @@ body {
   display: none;
 }
 
+.app-panel:focus {
+  outline: none;
+}
+
 .app-panel {
   display: flex;
   flex: 1;

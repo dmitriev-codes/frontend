@@ -25,7 +25,7 @@ function build(steps: number, overrides: Partial<Build> = {}): Build {
     lang: 'ru',
     steps: FULL.slice(0, steps).map((key) => ({ key, at: '2026-12-23T10:00:00Z' })),
     url: done ? '/api/resume/files/3/ru.pdf' : null,
-    filename: done ? 'resume.pdf' : null,
+    filename: done ? 'Данил Дмитриев — Резюме.pdf' : null,
     error: null,
     ...overrides,
   };
@@ -152,6 +152,6 @@ describe('Собрать PDF', () => {
     await flush();
     expect(fetchMock).toHaveBeenLastCalledWith('/api/resume/pdf?lang=en', expect.anything());
     expect(screen.getByText('Request accepted')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open resume-en.pdf' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open resume.pdf' })).toBeInTheDocument();
   });
 });

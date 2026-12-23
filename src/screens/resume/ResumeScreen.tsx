@@ -35,6 +35,9 @@ const STEP: Record<StepKey, { readonly service: string; readonly label: MessageK
   link_issued: { service: 'FastAPI', label: 'pdf.step.linkIssued' },
 };
 
+/** Имя файла на табло и в итоге, как в макете; скачивается файл под именем из API. */
+const SHOWN_NAME = 'resume.pdf';
+
 /** Шагов всего: из кэша три, сборка заново семь. */
 function totalSteps(build: Build): number {
   return build.cached ? 3 : Object.keys(STEP).length;
@@ -74,12 +77,15 @@ function PdfPiece({ pdf, apiUrl }: { readonly pdf: PdfState; readonly apiUrl: st
       {done ? (
         <Piece step>
           <Rule />
-          <Row kind="total" left={t('receipt.total')} right={build.filename} />
-          <Text>
-            <a href={fileHref(apiUrl, build.url ?? '')} target="_blank" rel="noopener">
-              {t('pdf.openPdf')}
-            </a>
-          </Text>
+          <Row kind="total" left={t('receipt.total')} right={SHOWN_NAME} />
+          <a
+            className="tape-link"
+            href={fileHref(apiUrl, build.url ?? '')}
+            target="_blank"
+            rel="noopener"
+          >
+            {t('pdf.openPdf')}
+          </a>
           <Rule />
         </Piece>
       ) : null}
@@ -249,8 +255,13 @@ export function ResumeScreen() {
       <Display
         text={t('pdf.ready')}
         source={
-          <a href={fileHref(apiUrl, readyFile.url ?? '')} target="_blank" rel="noopener">
-            {`${t('pdf.open')} ${readyFile.filename ?? 'PDF'}`}
+          <a
+            className="display-link"
+            href={fileHref(apiUrl, readyFile.url ?? '')}
+            target="_blank"
+            rel="noopener"
+          >
+            {`${t('pdf.open')} ${SHOWN_NAME}`}
           </a>
         }
         live
