@@ -46,6 +46,17 @@ docker build -t personal-site-frontend .
 docker run --rm -p 8080:80 personal-site-frontend
 ```
 
+## Выкладка
+
+В PR GitHub Actions проверяет код, собирает образ `linux/amd64` и проверяет конфигурацию nginx (`nginx -t`). Публикации и подключения к серверу в PR нет.
+
+После зелёных проверок в `main` job `publish` публикует `ghcr.io/dmitriev-codes/frontend` с тегами полного SHA коммита и `latest`. Вход в GHCR — через `GITHUB_TOKEN` с правом `packages: write`. Чтобы сервер мог скачать образ, пакет GHCR должен быть публичным. Сборка читает необязательные переменные репозитория `VITE_API_URL` (по умолчанию `/api`) и `VITE_SITE_URL` (по умолчанию пусто), домен в код не записывается. Эти значения попадают в браузер: секреты сюда не передавать.
+
+В окружении GitHub `production` нужны переменные `DEPLOY_HOST`, `DEPLOY_USER` и секреты `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Job `deploy` вызывает на сервере `/opt/personal-site/bin/deploy frontend <sha>`; скрипт ставит репозиторий `infra`. Значения секретов в лог не выводятся, хост проверяется по `known_hosts`.
+
+Как проверить: в Actions для коммита в `main` зелёные `publish` и `deploy`, в Packages есть образ с тегом коммита, главная страница открывается по HTTPS.
+
 ## Архитектурные решения
 
 - [ADR 0001: Стек фронтенда и способ подключения `design`](docs/adr/0001-stack-and-design.md)
+- [ADR 0002: Публикация и выкладка](docs/adr/0002-deployment.md)
