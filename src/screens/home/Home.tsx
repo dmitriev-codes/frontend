@@ -24,8 +24,8 @@ function Board({ lines }: { readonly lines: readonly BoardLine[] }) {
     return () => window.clearInterval(timer);
   }, [paused, count]);
 
-  const line = lines[index % count];
-  if (!line) return null;
+  const current = index % count;
+  if (!lines[current]) return null;
 
   return (
     <div
@@ -35,9 +35,16 @@ function Board({ lines }: { readonly lines: readonly BoardLine[] }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <Display text={line.text} source={line.source} />
+      {/* все строки в одной клетке, видна текущая: высота табло — по самой высокой, смена строки ничего не двигает */}
+      <div className="home-lines">
+        {lines.map((line, number) => (
+          <div key={number} hidden={number !== current} className="home-line">
+            <Display text={line.text} source={line.source} />
+          </div>
+        ))}
+      </div>
       <Status
-        left={`${(index % count) + 1} / ${count}`}
+        left={`${current + 1} / ${count}`}
         right={
           count > 1 ? (
             <NextButton onClick={() => setIndex((value) => (value + 1) % count)} />

@@ -21,6 +21,11 @@ import './experience.css';
 
 const jobPieceId = (job: Job) => `job-${job.id}`;
 
+/** --print-head и --print из design/tokens/tokens.css: куски печатаются по одному, следующий — после предыдущего. */
+const PRINT_HEAD_MS = 1500;
+const PRINT_MS = 800;
+const pieceDelay = (index: number) => PRINT_HEAD_MS + PRINT_MS * index;
+
 function siteLabel(url: string): string {
   return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 }
@@ -36,7 +41,7 @@ function JobPiece({
 }) {
   const { t, lang } = useI18n();
   return (
-    <Piece id={jobPieceId(job)}>
+    <Piece id={jobPieceId(job)} delay={pieceDelay(index)}>
       <Row
         kind="head"
         left={`${index + 1}/${count}`}
@@ -86,7 +91,7 @@ function ExperienceTape({ content }: { readonly content: Content }) {
   const email = emailOf(content);
 
   return (
-    <Tape>
+    <Tape end={pieceDelay(jobs.length + 1)}>
       <Piece head>
         <Wordmark nickname={profile.nickname} name={profile.name} role={profile.position} small />
         <Rule />
@@ -97,7 +102,7 @@ function ExperienceTape({ content }: { readonly content: Content }) {
       {jobs.map((job, index) => (
         <JobPiece key={job.id} job={job} index={index} count={jobs.length} />
       ))}
-      <Piece>
+      <Piece delay={pieceDelay(jobs.length)}>
         <Row kind="total" left={t('receipt.total')} right={total} />
         <Rule />
         {achievements.length ? (
@@ -135,7 +140,7 @@ function boardFor(content: Content, job: Job | undefined, nowLabel: string) {
   };
 }
 
-/** «Опыт»: весь опыт одной лентой, клавиши мест прокручивают к месту, табло следует за лентой. */
+/** «Опыт»: опыт одной лентой, места печатаются по одному, клавиши мест прокручивают к месту, табло следует за лентой. */
 export function ExperienceScreen() {
   const { t, lang } = useI18n();
   const { state } = useContent();

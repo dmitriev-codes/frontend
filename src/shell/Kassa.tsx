@@ -25,7 +25,8 @@ interface Props {
 /**
  * Общий каркас экрана: табло и клавиши слева, принтер с чеком справа.
  * На телефоне столбиком: адрес, табло, строка, ссылки, controls, чек, footer снизу.
- * Прокручивается вся страница, левая часть на компьютере стоит на месте.
+ * Прокручивается вся страница, левая часть на компьютере стоит на месте и прижата к низу,
+ * как на макетах design; лента с оторванными краями сверху и снизу, как на макетах screens.
  */
 export function Kassa({
   display,
@@ -41,6 +42,8 @@ export function Kassa({
   const [tears, setTears] = useState(0);
   const tear = useCallback(() => setTears((value) => value + 1), []);
   const value = useMemo(() => ({ tears, tear }), [tears, tear]);
+  // принтер после загрузки — новый элемент, а не сдвиг старого: «печать» сменяется чеком без прыжка (CLS)
+  const printed = `${tears}-${useContent().state.status}`;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -54,23 +57,28 @@ export function Kassa({
         <a className="app-skip" href="#receipt">
           {t('skip')}
         </a>
-        <header className="app-host">
-          <span>{window.location.host}</span>
-          <LangKey />
-          {title ? <span className="app-title">{title}</span> : null}
-        </header>
-        <main className="app-panel">
-          {display ? <div className="app-display">{display}</div> : null}
-          {status ? <div className="app-status">{status}</div> : null}
-          {controls ? <div className="app-controls">{controls}</div> : null}
-          {footer ? <div className="app-footer">{footer}</div> : null}
-          <Links />
-        </main>
-        <section className="app-printer" id="receipt" aria-label={t('receipt.label')} tabIndex={-1}>
-          <div className="slot" />
-          <div className="app-tape" key={tears}>
-            {tape}
-          </div>
+        <div className="app-side">
+          <header className="app-host">
+            <span>{window.location.host}</span>
+            <LangKey />
+            {title ? <span className="app-title">{title}</span> : null}
+          </header>
+          <main className="app-panel">
+            {display ? <div className="app-display">{display}</div> : null}
+            {status ? <div className="app-status">{status}</div> : null}
+            {controls ? <div className="app-controls">{controls}</div> : null}
+            {footer ? <div className="app-footer">{footer}</div> : null}
+            <Links />
+          </main>
+        </div>
+        <section
+          className="app-printer"
+          id="receipt"
+          aria-label={t('receipt.label')}
+          tabIndex={-1}
+          key={printed}
+        >
+          <div className="app-tape">{tape}</div>
         </section>
       </div>
     </KassaContext.Provider>
