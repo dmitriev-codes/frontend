@@ -144,7 +144,7 @@ const en: Dictionary = {
   'pdf.step.cacheMiss': 'Not in cache',
   'pdf.step.cacheHit': 'Found in cache',
   'pdf.step.queued': 'Job queued',
-  'pdf.step.workerStarted': 'Worker took the job',
+  'pdf.step.workerStarted': 'Worker picked up the job',
   'pdf.step.dataLoaded': 'Data loaded',
   'pdf.step.fileReady': 'PDF built',
   'pdf.step.linkIssued': 'File sent',
