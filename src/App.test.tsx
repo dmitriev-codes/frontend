@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Lang } from './api/types';
 import { App } from './App';
@@ -49,6 +49,16 @@ describe('App', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(window.localStorage.getItem(LANG_STORAGE_KEY)).toBe('en');
     expect(screen.getByRole('button', { name: 'Переключить на русский' })).toBeInTheDocument();
+    expect(document.title).toBe('Test Person');
+  });
+
+  it('names the tab after the person and the section', async () => {
+    mockContent();
+    window.history.replaceState(null, '', '/experience');
+    render(<App />);
+
+    await screen.findAllByText('Тест Тестов');
+    await waitFor(() => expect(document.title).toBe('Опыт — Тест Тестов'));
   });
 
   it('shows the refusal receipt for an unknown address', async () => {
