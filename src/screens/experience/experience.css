@@ -1,0 +1,39 @@
+/* «Опыт»: клавиши мест столбиком (до 4), в две колонки (5–8), на телефоне рядом вбок */
+
+.places.columns .keys.list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.places .key span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.places .key small {
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .screen-experience .status {
+    display: none;
+  }
+
+  .places .keys.list,
+  .places.columns .keys.list {
+    display: flex;
+    gap: 16px;
+    margin: 0 calc(-1 * var(--side));
+    padding: 0 var(--side) 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .places .key {
+    flex: none;
+  }
+
+  .places .key small {
+    display: none;
+  }
+}
