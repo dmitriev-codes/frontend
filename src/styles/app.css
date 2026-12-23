@@ -147,6 +147,7 @@ body {
 
   .app-links {
     order: 3;
+    margin-top: 0;
   }
 
   .app-controls {
