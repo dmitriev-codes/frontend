@@ -1,5 +1,23 @@
 /* «Резюме»: имя файла крупным знаком, на телефоне клавиши внизу вместо строки разделов */
 
+.screen-resume .display-link {
+  color: inherit;
+  font: var(--display-m);
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+/* строка под табло всегда занимает место ссылки «Открыть resume.pdf»: клавиши не уезжают, когда PDF готов */
+.screen-resume .display-source {
+  min-height: 50px;
+}
+
+.screen-resume .pdf-reserve {
+  visibility: hidden;
+}
+
 .screen-resume .key:disabled {
   cursor: default;
 }
@@ -21,6 +39,10 @@
 }
 
 @media (max-width: 720px) {
+  .screen-resume .display-source {
+    min-height: 30px;
+  }
+
   .screen-resume .status {
     display: none;
   }

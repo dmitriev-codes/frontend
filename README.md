@@ -1,6 +1,6 @@
 # frontend
 
-Фронтенд сайта-визитки (React + TypeScript + Vite).
+Фронтенд сайта Данила Дмитриева (React + TypeScript + Vite).
 
 ## Запуск одной командой
 
@@ -63,3 +63,4 @@ docker run --rm -p 8080:80 personal-site-frontend
 - [ADR 0002: Публикация и выкладка](docs/adr/0002-deployment.md)
 - [ADR 0003: Каркас кассы, данные и язык](docs/adr/0003-shell-and-i18n.md)
 - [ADR 0004: Экраны «Опыт», «Резюме», «Написать»](docs/adr/0004-screens.md)
+- [ADR 0005: Сборка PDF и JSON на экране «Резюме»](docs/adr/0005-resume-pdf.md)

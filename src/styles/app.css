@@ -1,5 +1,9 @@
 /* раскладка кассы: табло и клавиши слева, принтер с чеком справа; детали — в design */
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--field);
@@ -8,15 +12,11 @@ body {
 .app {
   display: grid;
   grid-template-columns: minmax(0, var(--panel-width)) var(--printer-width);
-  grid-template-areas:
-    'host host'
-    'panel printer';
   column-gap: 76px;
-  align-items: start;
   justify-content: center;
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 24px var(--side) 96px;
+  padding: 0 var(--side);
 }
 
 .app-skip {
@@ -29,26 +29,39 @@ body {
   top: 8px;
 }
 
+/* левая часть стоит на месте: адрес сверху, табло и клавиши прижаты к низу */
+.app-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 34px 0 40px;
+}
+
 .app-host {
-  grid-area: host;
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 20px;
-  font: var(--status);
+  font: 600 17px/24px var(--font-text);
 }
 
 .app-title {
   display: none;
 }
 
+.app-panel:focus {
+  outline: none;
+}
+
 .app-panel {
-  grid-area: panel;
-  position: sticky;
-  top: 24px;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  justify-content: flex-end;
   gap: 28px;
+  padding-top: 40px;
 }
 
 .app-display,
@@ -58,8 +71,22 @@ body {
   gap: 20px;
 }
 
+.home-lines {
+  display: grid;
+}
+
+.home-line {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+
+.home-line[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
 .app-links {
-  margin-top: 28px;
+  margin-top: -8px;
 }
 
 .not-found-code {
@@ -67,11 +94,15 @@ body {
   font: 700 260px/0.8 var(--font-receipt);
 }
 
+/* принтер: щель внизу экрана, короткий чек стоит на ней; длинный («Опыт») оторван, щели не видно */
 .app-printer {
-  grid-area: printer;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 0 26px;
 }
 
 .app-printer:focus {
@@ -79,13 +110,60 @@ body {
 }
 
 .app-printer .slot {
+  position: relative;
   align-self: stretch;
+  flex: none;
 }
 
 .app-tape {
   width: var(--tape-width);
   max-width: 100%;
-  margin-top: -10px;
+  margin-bottom: -10px;
+}
+
+.app-printer:has(.teeth.down) {
+  padding-bottom: 96px;
+}
+
+.app-printer:has(.teeth.down) .slot {
+  display: none;
+}
+
+.app-printer:has(.teeth.down) .app-tape {
+  margin-bottom: 0;
+}
+
+/* длинное название места не раздвигает чек: переносится, даты остаются справа */
+.app .line {
+  overflow-wrap: anywhere;
+}
+
+/* нижний край появляется, когда чек допечатан; срок задаёт Tape end */
+.app .tape > .teeth.down {
+  animation: reveal var(--print-step) both;
+}
+
+.app .tape .name {
+  margin: 0;
+}
+
+/* печать рывками без прыжков: место под кусок занято сразу, бумага с текстом открывается сверху вниз */
+.app .tape-paper {
+  background: none;
+}
+
+.app .piece {
+  background: var(--paper);
+  animation-name: reveal;
+}
+
+@keyframes reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 .tape-button {
@@ -99,15 +177,18 @@ body {
 @media (max-width: 1360px) {
   .app {
     grid-template-columns: minmax(0, var(--panel-width));
-    grid-template-areas:
-      'host'
-      'panel'
-      'printer';
     row-gap: 40px;
   }
 
-  .app-panel {
+  .app-side {
     position: static;
+    height: auto;
+    padding-bottom: 0;
+  }
+
+  .app-printer {
+    min-height: 0;
+    padding-top: 0;
   }
 }
 
@@ -122,6 +203,7 @@ body {
     padding: 12px var(--side) 0;
   }
 
+  .app-side,
   .app-panel {
     display: contents;
   }
@@ -129,7 +211,7 @@ body {
   .app-host {
     order: 0;
     gap: 12px;
-    margin-bottom: 0;
+    font-size: 15px;
   }
 
   .app-title {
@@ -147,6 +229,7 @@ body {
 
   .app-links {
     order: 3;
+    margin-top: 0;
   }
 
   .app-controls {
@@ -155,6 +238,7 @@ body {
 
   .app-printer {
     order: 5;
+    padding: 0;
   }
 
   .app-footer {
@@ -173,5 +257,12 @@ body {
 
   .not-found-code {
     font-size: 160px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .piece,
+  .app .tape > .teeth.down {
+    animation: none;
   }
 }

@@ -4,39 +4,52 @@ function cx(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ');
 }
 
-/** Лента чека: бумага и оторванный край снизу; feed — сдвиг всей ленты, когда пришёл новый кусок. */
+/**
+ * Лента чека, как на макетах screens: оторванный край сверху, бумага уходит в щель.
+ * feed — сдвиг всей ленты, когда пришёл новый кусок; end — чек оторван снизу: через сколько мс
+ * показать нижний край (когда допечатан последний кусок).
+ */
 export function Tape({
   children,
   feed,
+  end,
 }: {
   readonly children: ReactNode;
   readonly feed?: boolean;
+  readonly end?: number;
 }) {
   return (
     <div className={cx('tape', feed && 'feed')}>
+      <div className="teeth" />
       <div className="tape-paper">{children}</div>
-      <div className="teeth down" />
+      {end ? <div className="teeth down" style={{ animationDelay: `${end}ms` }} /> : null}
     </div>
   );
 }
 
 /**
  * Кусок ленты, выезжает рывками при появлении. head — шапка (1,5 с), step — короткая строка.
- * Перепечатать кусок — сменить его key.
+ * Перепечатать кусок — сменить его key. delay — через сколько мс после появления ленты начать печать.
  */
 export function Piece({
   children,
   head,
   step,
   id,
+  delay,
 }: {
   readonly children: ReactNode;
   readonly head?: boolean;
   readonly step?: boolean;
   readonly id?: string;
+  readonly delay?: number;
 }) {
   return (
-    <section className={cx('piece', head && 'head', step && 'step')} id={id}>
+    <section
+      className={cx('piece', head && 'head', step && 'step')}
+      id={id}
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
+    >
       <div>{children}</div>
     </section>
   );

@@ -22,4 +22,11 @@ describe('i18n', () => {
     }
     expect(Object.keys(dictionaries.en).sort()).toEqual(Object.keys(dictionaries.ru).sort());
   });
+
+  it('has no Cyrillic in English labels except the switch back to Russian', () => {
+    const cyrillic = Object.entries(dictionaries.en)
+      .filter(([key, value]) => key !== 'key.lang.label' && /[\u0400-\u04FF]/.test(value))
+      .map(([key]) => key);
+    expect(cyrillic).toEqual([]);
+  });
 });

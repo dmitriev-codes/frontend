@@ -40,8 +40,36 @@ function designIcons(): Plugin {
   };
 }
 
+/**
+ * Шрифты грузятся заранее: у design font-display: swap, и без preload
+ * подмена шрифта после первой отрисовки сдвигает табло, клавиши и чек.
+ */
+function preloadFonts(): Plugin {
+  return {
+    name: 'preload-fonts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, ctx) =>
+        Object.keys(ctx.bundle ?? {})
+          .filter((name) => name.endsWith('.woff2'))
+          .map((name) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              href: `/${name}`,
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: '',
+            },
+            injectTo: 'head' as const,
+          })),
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), designIcons()],
+  plugins: [react(), designIcons(), preloadFonts()],
   test: {
     environment: 'jsdom',
     globals: true,

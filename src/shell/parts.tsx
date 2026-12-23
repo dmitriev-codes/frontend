@@ -12,7 +12,7 @@ function cx(...names: (string | false | null | undefined)[]): string {
 interface DisplayProps {
   readonly text: string;
   /** Подпись под строкой: «ООО «СКОП», 2026 – сейчас». */
-  readonly source?: string;
+  readonly source?: ReactNode;
   /** Шкала кеглей из tokens.json; «experience» ставит табло ниже. */
   readonly scale?: DisplayScreen;
   /** aria-live для строк, которые меняются сами. */
