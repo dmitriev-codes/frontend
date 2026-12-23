@@ -62,3 +62,4 @@ docker run --rm -p 8080:80 personal-site-frontend
 - [ADR 0001: Стек фронтенда и способ подключения `design`](docs/adr/0001-stack-and-design.md)
 - [ADR 0002: Публикация и выкладка](docs/adr/0002-deployment.md)
 - [ADR 0003: Каркас кассы, данные и язык](docs/adr/0003-shell-and-i18n.md)
+- [ADR 0004: Экраны «Опыт», «Резюме», «Написать»](docs/adr/0004-screens.md)
