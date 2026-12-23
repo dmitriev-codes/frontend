@@ -1,0 +1,36 @@
+/* «Резюме»: имя файла крупным знаком, на телефоне клавиши внизу вместо строки разделов */
+
+.screen-resume .key:disabled {
+  cursor: default;
+}
+
+.screen-resume .item.dash > :first-child {
+  text-align: center;
+}
+
+.screen-resume .key-narrow-only {
+  display: none;
+}
+
+.screen-resume .key-wide-only {
+  display: contents;
+}
+
+.screen-resume .nav-wide-only {
+  margin-top: 28px;
+}
+
+@media (max-width: 720px) {
+  .screen-resume .status {
+    display: none;
+  }
+
+  .screen-resume .key-wide-only,
+  .screen-resume .nav-wide-only {
+    display: none;
+  }
+
+  .screen-resume .key-narrow-only {
+    display: contents;
+  }
+}
