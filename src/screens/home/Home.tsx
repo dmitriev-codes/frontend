@@ -64,7 +64,7 @@ function HomeTape({ published }: { readonly published: Published }) {
         <ReceiptHead published={published} />
         {jobs.map((job) => (
           <Line key={job.id} aside={formatPeriod(job.start_date, job.end_date, t('date.now'))}>
-            {job.company}
+            {job.short_name || job.company}
           </Line>
         ))}
         <Rule />

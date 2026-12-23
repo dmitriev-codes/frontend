@@ -5,9 +5,9 @@ function cx(...names: (string | false | null | undefined)[]): string {
 }
 
 /**
- * Лента чека, как на макетах screens: оторванный край сверху, бумага, оторванный край снизу.
- * feed — сдвиг всей ленты, когда пришёл новый кусок; end — через сколько мс показать нижний край
- * (когда допечатан последний кусок).
+ * Лента чека, как на макетах screens: оторванный край сверху, бумага уходит в щель.
+ * feed — сдвиг всей ленты, когда пришёл новый кусок; end — чек оторван снизу: через сколько мс
+ * показать нижний край (когда допечатан последний кусок).
  */
 export function Tape({
   children,
@@ -22,7 +22,7 @@ export function Tape({
     <div className={cx('tape', feed && 'feed')}>
       <div className="teeth" />
       <div className="tape-paper">{children}</div>
-      <div className="teeth down" style={end ? { animationDelay: `${end}ms` } : undefined} />
+      {end ? <div className="teeth down" style={{ animationDelay: `${end}ms` }} /> : null}
     </div>
   );
 }

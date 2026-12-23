@@ -90,25 +90,53 @@ body {
   font: 700 260px/0.8 var(--font-receipt);
 }
 
+/* принтер: щель внизу экрана, короткий чек стоит на ней; длинный («Опыт») оторван, щели не видно */
 .app-printer {
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
-  padding: 24px 0 96px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 0 26px;
 }
 
 .app-printer:focus {
   outline: none;
 }
 
+.app-printer .slot {
+  position: relative;
+  align-self: stretch;
+  flex: none;
+}
+
 .app-tape {
   width: var(--tape-width);
   max-width: 100%;
+  margin-bottom: -10px;
 }
 
-/* нижний край появляется, когда чек допечатан; у «Опыта» срок задаёт Tape end */
+.app-printer:has(.teeth.down) {
+  padding-bottom: 96px;
+}
+
+.app-printer:has(.teeth.down) .slot {
+  display: none;
+}
+
+.app-printer:has(.teeth.down) .app-tape {
+  margin-bottom: 0;
+}
+
+/* длинное название места не раздвигает чек: переносится, даты остаются справа */
+.app .line {
+  overflow-wrap: anywhere;
+}
+
+/* нижний край появляется, когда чек допечатан; срок задаёт Tape end */
 .app .tape > .teeth.down {
-  animation: reveal var(--print-step) 1.5s both;
+  animation: reveal var(--print-step) both;
 }
 
 .app .tape .name {
@@ -155,6 +183,7 @@ body {
   }
 
   .app-printer {
+    min-height: 0;
     padding-top: 0;
   }
 }

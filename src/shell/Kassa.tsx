@@ -26,7 +26,7 @@ interface Props {
  * Общий каркас экрана: табло и клавиши слева, принтер с чеком справа.
  * На телефоне столбиком: адрес, табло, строка, ссылки, controls, чек, footer снизу.
  * Прокручивается вся страница, левая часть на компьютере стоит на месте и прижата к низу,
- * как на макетах design; лента с оторванными краями сверху и снизу, как на макетах screens.
+ * как на макетах design; короткий чек стоит на щели внизу, длинный оторван снизу, как на макетах screens.
  */
 export function Kassa({
   display,
@@ -79,6 +79,7 @@ export function Kassa({
           key={printed}
         >
           <div className="app-tape">{tape}</div>
+          <div className="slot" />
         </section>
       </div>
     </KassaContext.Provider>
