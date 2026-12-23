@@ -1,5 +1,9 @@
 /* раскладка кассы: табло и клавиши слева, принтер с чеком справа; детали — в design */
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--field);
