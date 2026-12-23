@@ -1,6 +1,6 @@
 # frontend
 
-Фронтенд сайта-визитки (React + TypeScript + Vite).
+Фронтенд сайта Данила Дмитриева (React + TypeScript + Vite).
 
 ## Запуск одной командой
 

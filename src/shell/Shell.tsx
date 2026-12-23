@@ -26,12 +26,12 @@ const SECTION_TITLES: Readonly<Record<string, MessageKey>> = {
   '/contact': 'contact.title',
 };
 
-/** Заголовок вкладки: раздел и имя из опубликованного содержимого. */
+/** Заголовок вкладки: раздел и имя из опубликованного содержимого, пока оно грузится — имя из словаря. */
 function DocumentTitle() {
   const { path } = useRouter();
   const { t } = useI18n();
   const { state } = useContent();
-  const name = state.status === 'ready' ? state.published.content.profile.name : '';
+  const name = state.status === 'ready' ? state.published.content.profile.name : t('site.name');
   const section = path === '/' ? '' : t(SECTION_TITLES[path] ?? 'notFound.title');
   useEffect(() => {
     const title = [section, name].filter(Boolean).join(' — ');

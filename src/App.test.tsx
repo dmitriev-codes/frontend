@@ -61,6 +61,18 @@ describe('App', () => {
     await waitFor(() => expect(document.title).toBe('Опыт — Тест Тестов'));
   });
 
+  it('names the tab in the chosen language while content is loading', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    window.history.replaceState(null, '', '/');
+    render(<App />);
+
+    await waitFor(() => expect(document.title).toBe('Danil Dmitriev'));
+  });
+
   it('shows the refusal receipt for an unknown address', async () => {
     mockContent();
     window.history.replaceState(null, '', '/missing');
