@@ -1,12 +1,72 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Lang } from './api/types';
 import { App } from './App';
+import { LANG_STORAGE_KEY } from './shell/i18n';
+import { publishedFixture } from './test/content';
+
+function mockContent() {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const lang = new URL(String(input), 'http://localhost').searchParams.get('lang') as Lang;
+    return new Response(JSON.stringify(publishedFixture(lang)), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
 
 describe('App', () => {
-  it('renders stub page heading and default api url attribute', () => {
+  beforeEach(() => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'ru');
+    window.history.replaceState(null, '', '/');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
+
+  it('prints the home receipt from the api', async () => {
+    const fetchMock = mockContent();
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Сайт-визитка' })).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveAttribute('data-api-url', '/api');
+    expect(await screen.findByRole('heading', { name: 'Тест Тестов' })).toBeInTheDocument();
+    expect(screen.getByText('Первая строка')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/content?lang=ru', expect.anything());
+  });
+
+  it('switches to english with the language key', async () => {
+    const fetchMock = mockContent();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Тест Тестов' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }));
+
+    expect(await screen.findByRole('heading', { name: 'Test Person' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/content?lang=en', expect.anything());
+    expect(document.documentElement.lang).toBe('en');
+    expect(window.localStorage.getItem(LANG_STORAGE_KEY)).toBe('en');
+    expect(screen.getByRole('button', { name: 'Переключить на русский' })).toBeInTheDocument();
+  });
+
+  it('shows the refusal receipt for an unknown address', async () => {
+    mockContent();
+    window.history.replaceState(null, '', '/missing');
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Тест Тестов' })).toBeInTheDocument();
+    expect(screen.getAllByText('GET /missing').length).toBeGreaterThan(0);
+  });
+
+  it('offers a retry when the api is unreachable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('offline'))),
+    );
+    render(<App />);
+
+    expect(await screen.findByRole('button', { name: 'Повторить' })).toBeInTheDocument();
   });
 });
