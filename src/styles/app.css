@@ -256,9 +256,15 @@ body {
     background: var(--field);
   }
 
+  /* узкая клавиша растёт под подпись со счётчиком («EXPERIENCE 10/10»), остальные делят остаток */
   .app-controls .keys {
     --key-height: 48px;
     --key-gap: var(--keys-gap);
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+  }
+
+  .app-controls .key {
+    gap: 6px;
   }
 
   .app-status .status {
