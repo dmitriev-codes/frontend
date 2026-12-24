@@ -1,0 +1,40 @@
+import { defineConfig } from '@playwright/test';
+
+/**
+ * Браузерные тесты по §12 docs/tz-fix-keys.md на ширинах 390, 1024 и 1440 px.
+ * Сайт собирается и отдаётся vite preview, API подменяется в тестах (e2e/support/fixtures.ts).
+ * Почему Playwright — docs/adr/0007-e2e-tests.md.
+ */
+const port = 4173;
+
+export default defineConfig({
+  testDir: 'e2e',
+  testMatch: '**/*.e2e.ts',
+  outputDir: 'node_modules/.playwright/results',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI
+    ? [['list'], ['html', { outputFolder: 'node_modules/.playwright/report', open: 'never' }]]
+    : 'list',
+  use: {
+    baseURL: `http://localhost:${port}`,
+    browserName: 'chromium',
+    locale: 'ru-RU',
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'w390', use: { viewport: { width: 390, height: 844 } } },
+    { name: 'w1024', use: { viewport: { width: 1024, height: 768 } } },
+    { name: 'w1440', use: { viewport: { width: 1440, height: 900 } } },
+  ],
+  // nginx.e2e.ts идёт против образа (NGINX_URL), свой сервер ему не нужен
+  webServer: process.env.NGINX_URL
+    ? undefined
+    : {
+        command: `npm run build && npx vite preview --port ${port} --strictPort`,
+        url: `http://localhost:${port}`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 180_000,
+      },
+});
