@@ -95,7 +95,7 @@ interface Character {
 const CHARACTERS: Record<TearVariant, Character> = {
   // рука: тянет вбок и вверх, чек срывается с разгона, падает, покачиваясь всё тише
   1: {
-    timing: { pull: 200, rip: 170, fall: 1100, refeed: 90, scrap: 640, frame: 1000 / 40 },
+    timing: { pull: 200, rip: 170, fall: 1100, refeed: 0, scrap: 640, frame: 1000 / 40 },
     jerks: [1, 2],
     jerk: [5, 9],
     skew: [5, 8],
@@ -111,7 +111,7 @@ const CHARACTERS: Record<TearVariant, Character> = {
   },
   // лист: отрыв мягче, чек планирует — широкие качели, наклон следует за сносом, лист гнётся
   2: {
-    timing: { pull: 220, rip: 210, fall: 1150, refeed: 90, scrap: 720, frame: 1000 / 40 },
+    timing: { pull: 220, rip: 210, fall: 1150, refeed: 0, scrap: 720, frame: 1000 / 40 },
     jerks: [1, 2],
     jerk: [4, 7],
     skew: [4, 6],
@@ -127,7 +127,7 @@ const CHARACTERS: Record<TearVariant, Character> = {
   },
   // сдёрнули: два резких рывка, короткий разрыв, чек подбрасывает с закруткой, он зависает и кувырком падает
   3: {
-    timing: { pull: 250, rip: 120, fall: 1060, refeed: 70, scrap: 560, frame: 1000 / 40 },
+    timing: { pull: 250, rip: 120, fall: 1060, refeed: 0, scrap: 560, frame: 1000 / 40 },
     jerks: [2, 2],
     jerk: [6, 10],
     skew: [7, 11],
