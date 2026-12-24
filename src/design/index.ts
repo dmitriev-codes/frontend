@@ -16,7 +16,6 @@ export interface Tokens {
   readonly timing: Readonly<
     Record<
       | 'rotate'
-      | 'tear'
       | 'pdfStep'
       | 'feedTick'
       | 'feedFastest'
@@ -25,6 +24,8 @@ export interface Tokens {
       | 'feedPull'
       | 'feedPullTick'
       | 'feedRefeed'
+      | 'feedHandWindow'
+      | 'feedScrollSettle'
       | 'tearPull'
       | 'tearRip'
       | 'tearFall'

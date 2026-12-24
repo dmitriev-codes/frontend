@@ -34,6 +34,10 @@ export interface FeedStyle {
   readonly pullLine: number;
   /** Исходный чек после отрыва выходит без пауз и не дольше, мс (§4: весь отрыв ≤ 1,6 с). */
   readonly refeed: number;
+  /** Прокрутка в это время после колеса, касания или клавиш прокрутки — рука, мс. */
+  readonly hand: number;
+  /** Бумагу у щели поправляют, когда прокрутка стоит столько, мс. */
+  readonly scrollSettle: number;
 }
 
 export interface FeedOptions {
@@ -221,10 +225,10 @@ export class Feeder {
   private onScroll = () => {
     const moved = Math.abs(this.area.scrollTop - this.wrote) >= 1;
     this.wrote = this.area.scrollTop;
-    if (moved && performance.now() - this.reached < 1000) this.hand();
+    if (moved && performance.now() - this.reached < this.options.style.hand) this.hand();
     if (this.running) return;
     window.clearTimeout(this.settleTimer);
-    this.settleTimer = window.setTimeout(() => this.normalize(), 120);
+    this.settleTimer = window.setTimeout(() => this.normalize(), this.options.style.scrollSettle);
   };
 
   /** Рука важнее принтера (§3 п.7): подача прекращается, дальше человек листает сам. */

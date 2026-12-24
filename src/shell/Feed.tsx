@@ -29,6 +29,8 @@ const STYLE: FeedStyle = {
   pullTick: timing.feedPullTick,
   pullLine: 24,
   refeed: timing.feedRefeed,
+  hand: timing.feedHandWindow,
+  scrollSettle: timing.feedScrollSettle,
 };
 
 /** Что Till спрашивает у подачи. */
