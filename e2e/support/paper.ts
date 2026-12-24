@@ -113,7 +113,7 @@ export async function wheel(page: Page, dy: number) {
 
 /** Строка, показавшаяся не у щели или полупрозрачной, бумага под щелью, сдвиг щели. */
 export interface Fault {
-  readonly kind: 'appear' | 'fade' | 'below' | 'slot';
+  readonly kind: 'appear' | 'fade' | 'below' | 'slot' | 'page';
   readonly text: string;
   readonly top: number;
   readonly slot: number;
@@ -134,7 +134,8 @@ interface PaperWatch {
  *   Так строка не «проявляется» и не появляется готовым блоком выше щели, а быстрая
  *   протяжка остатка, где строка за кадр проходит несколько строк, нарушением не считается;
  * - ниже линии щели в колонке ленты нет бумаги (летящий оторванный чек не в #receipt);
- * - щель не двигается (кроме вздрагивания при отрыве).
+ * - щель не двигается (кроме вздрагивания при отрыве);
+ * - страницу не перебрасывает: окно не прокручивается, движется только бумага.
  * Строка, ушедшая за верх области и вернувшаяся прокруткой, новой не считается.
  */
 export async function watchPaper(page: Page) {
@@ -145,6 +146,7 @@ export async function watchPaper(page: Page) {
     const state: PaperWatch = { faults: [], seen: 0, frames: 0, has: (el) => seen.has(el) };
     (window as unknown as { __paper: PaperWatch }).__paper = state;
     let slotTop: number | null = null;
+    let pageY = window.scrollY;
 
     const leaves = (root: Element) =>
       [...root.querySelectorAll('*')].filter((el) =>
@@ -164,6 +166,10 @@ export async function watchPaper(page: Page) {
 
     const tick = () => {
       state.frames += 1;
+      if (window.scrollY !== pageY) {
+        state.faults.push({ kind: 'page', text: '', top: pageY, slot: window.scrollY });
+        pageY = window.scrollY;
+      }
       const receipt = document.querySelector('#receipt');
       const slotEl = document.querySelector('[data-slot]');
       const feedEl = document.querySelector('[data-feed]');
