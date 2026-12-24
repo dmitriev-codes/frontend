@@ -86,12 +86,10 @@ test.describe('§12 п.11: ссылка «Резюме»', () => {
       }
       const link = page.locator('nav.app-links a').first();
       await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('href', new RegExp(`/resume\\.pdf\\?lang=${lang}$`));
       const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
-      await expect.poll(() => popup.url()).not.toBe('about:blank');
-      const url = new URL(popup.url());
-      expect(url.pathname).toMatch(/\/resume\.pdf$/);
-      expect(url.searchParams.get('lang')).toBe(lang);
-      // вкладка открыла сам файл: запрос ушёл в подменённый API, тот ответил application/pdf
+      // headless Chromium не показывает PDF во вкладке, адрес вкладки не проверить:
+      // проверяется, что вкладка запросила файл (подменённый API отвечает application/pdf)
       await expect.poll(() => api.requests).toContain(`GET /resume.pdf?lang=${lang}`);
       await popup.close();
     }

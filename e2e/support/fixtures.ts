@@ -120,11 +120,15 @@ export class Watch {
 }
 
 export const test = base.extend<{ api: Api; watch: Watch }>({
-  api: async ({ context }, provide) => {
-    const api = new Api();
-    await api.install(context);
-    await provide(api);
-  },
+  // подмена API нужна каждому тесту, даже если он сам к ней не обращается
+  api: [
+    async ({ context }, provide) => {
+      const api = new Api();
+      await api.install(context);
+      await provide(api);
+    },
+    { auto: true },
+  ],
   watch: async ({ context, page }, provide) => {
     await provide(new Watch(context, page));
   },

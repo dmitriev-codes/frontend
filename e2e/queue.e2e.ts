@@ -94,6 +94,10 @@ test.describe('§12 п.2 и п.6: сборка PDF заново (ответ се
 
   test('после нажатия другой клавиши готовый кусок PDF не двигает ленту', async ({ page, api }) => {
     await open(page);
+    // лента длиннее окна: короткий чек стоит на щели внизу и растёт вверх при любом новом куске
+    for (let i = 0; i < 4; i += 1) await key(page, 'experience').click();
+    await expect(tape(page).locator('[data-chunk="experience"]')).toHaveCount(4);
+    await page.waitForTimeout(1500);
     await key(page, 'pdf').click();
     await expect(key(page, 'pdf')).toHaveAttribute('aria-busy', 'true', { timeout: 1500 });
     await key(page, 'about').click();
@@ -122,14 +126,22 @@ test.describe('§12 п.2 и п.6: сборка PDF заново (ответ се
     // колесо над лентой: справа на двух колонках, сверху на телефоне
     const width = page.viewportSize()?.width ?? 0;
     await page.mouse.move(width > 1023 ? width * 0.75 : width / 2, 120);
+    const top = () => reference.evaluate((el) => el.getBoundingClientRect().top);
+    const start = await top();
+    // прокрутить ленту вверх, а если она уже в начале — вниз
     await page.mouse.wheel(0, -400);
     await page.waitForTimeout(800);
-    const before = await reference.evaluate((el) => el.getBoundingClientRect().top);
+    if (Math.abs((await top()) - start) < 2) {
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(800);
+    }
+    const before = await top();
+    expect(Math.abs(before - start), 'лента не прокрутилась колесом').toBeGreaterThan(50);
 
     api.finish();
     await expect(tape(page).locator('[data-chunk="pdf"]')).toHaveCount(1);
     await page.waitForTimeout(800);
-    const after = await reference.evaluate((el) => el.getBoundingClientRect().top);
+    const after = await top();
     expect(Math.abs(after - before), 'лента сдвинулась к куску PDF').toBeLessThan(2);
   });
 });
