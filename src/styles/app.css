@@ -383,21 +383,9 @@ body {
     mask-image: linear-gradient(transparent, #000 8px);
   }
 
-  /* табло под бумагой (§5 п.6), варианты на голосование, ?board=1|2|3; без параметра — 3.
-     --board-edge и --board-cover ставит Feed по прокрутке */
-  /* 1: зубчатый край отбрасывает тень вверх, на табло */
-  .app[data-board-look='1'] .app-tape .tape {
-    filter: drop-shadow(0 -3px 5px rgba(0, 0, 0, 0.35)) var(--paper-shadow);
-  }
-
-  /* 2: табло гаснет по мере того, как его закрывает бумага */
-  .app[data-board-look='2'] .app-display {
-    opacity: calc(1 - 0.7 * var(--board-cover, 0));
-  }
-
-  /* 3: строки табло растворяются над краем бумаги — зубцы не режут буквы; полоса растёт
-     с 0 до 36 px, пока бумага поднимается от положения входа, поэтому у входа табло целое */
-  .app:not([data-board-look='1'], [data-board-look='2']) .app-display {
+  /* табло под бумагой (§5 п.6, голосование Г2 — вариант 3): строки растворяются над краем
+     бумаги, зубцы не режут буквы; --board-edge и --board-fade ставит Feed по прокрутке */
+  .app-display {
     mask-image: linear-gradient(
       to bottom,
       #000 calc(var(--board-edge, 100vh) - var(--board-fade, 0px)),

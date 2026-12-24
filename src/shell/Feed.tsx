@@ -43,8 +43,53 @@ function still(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
+/** Табло под бумагой (tz-mobile §5 п.6, голосование Г2 — вариант 3): полоса растворения строк, px. */
+const FADE = 36;
+
 function px(style: CSSStyleDeclaration, name: string): number {
   return parseFloat(style.getPropertyValue(name));
+}
+
+/** Строки текста на табле [верх, низ], px от его верха, сверху вниз. */
+function rows(board: HTMLElement): [number, number][] {
+  const top = board.getBoundingClientRect().top;
+  const range = document.createRange();
+  const boxes: [number, number][] = [];
+  for (const part of board.querySelectorAll('.home-line:not([hidden]) .display > *')) {
+    range.selectNodeContents(part);
+    for (const r of range.getClientRects()) if (r.height) boxes.push([r.top - top, r.bottom - top]);
+  }
+  boxes.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const box of boxes) {
+    const last = merged[merged.length - 1];
+    if (last && box[0] < last[1]) last[1] = Math.max(last[1], box[1]);
+    else merged.push(box);
+  }
+  return merged;
+}
+
+/**
+ * С какой высоты табло начинать растворение над краем бумаги edge (всё — px от верха табло).
+ * Растворяется только строка, к которой подошла бумага: пока край в промежутке под строкой,
+ * она гаснет снизу вверх по мере того, как край проходит промежуток (под последней строкой —
+ * путь от входа, lead), а строки выше не тронуты.
+ */
+function fadeFrom(edge: number, lines: [number, number][], lead: number): number {
+  let floor = edge;
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const [top, bottom] = lines[i]!;
+    if (top >= edge) continue;
+    if (edge <= bottom) {
+      floor = top;
+      break;
+    }
+    const gap = Math.min(FADE, (lines[i + 1]?.[0] ?? lead) - bottom);
+    const near = gap > 0 ? Math.min(1, Math.max(0, (bottom + gap - edge) / gap)) : 1;
+    floor = bottom - (bottom - top) * near;
+    break;
+  }
+  return Math.max(edge - FADE, floor);
 }
 
 /**
@@ -97,11 +142,18 @@ export function Feed({
     // табло меняет высоту со шрифтами, шириной и языком, область — с окном
     const observer =
       typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
+    // строка табло сменилась (hidden у .home-line): у новой строки другой низ
+    const rotation =
+      typeof MutationObserver === 'function' ? new MutationObserver(() => cover()) : null;
     const place = () => {
       const found = node.closest('.app')?.querySelector<HTMLElement>('[data-board]') ?? null;
       if (found !== board.current) {
         if (board.current) observer?.unobserve(board.current);
-        if (found) observer?.observe(found);
+        rotation?.disconnect();
+        if (found) {
+          observer?.observe(found);
+          rotation?.observe(found, { subtree: true, attributeFilter: ['hidden'] });
+        }
         board.current = found;
       }
       const next = placeBoard(node, found);
@@ -111,28 +163,20 @@ export function Feed({
       }
       cover();
     };
-    // где край бумаги по табло: --board-edge — от верха табло, px; --board-cover — доля закрытого
+    // где край бумаги по табло, px от его верха (--board-edge), и полоса растворения над краем
+    // (--board-fade, fadeFrom)
     const cover = () => {
       const shown = board.current;
       if (!shown || !lead.current) return;
       const edge = paper.current!.offsetTop - node.scrollTop;
+      const fade = edge - fadeFrom(edge, rows(shown), lead.current);
       shown.style.setProperty('--board-edge', `${Math.round(edge)}px`);
-      shown.style.setProperty(
-        '--board-fade',
-        `${Math.round(Math.min(36, Math.max(0, lead.current - edge)))}px`,
-      );
-      shown.style.setProperty(
-        '--board-cover',
-        Math.min(1, Math.max(0, (lead.current - edge) / shown.offsetHeight)).toFixed(3),
-      );
+      shown.style.setProperty('--board-fade', `${Math.round(fade)}px`);
     };
     placing.current = place;
     place();
     observer?.observe(node);
     node.addEventListener('scroll', cover, { passive: true });
-    // вид табло под бумагой на голосование (tz-mobile §5 п.6, §8): ?board=1|2|3
-    const look = new URLSearchParams(window.location.search).get('board');
-    if (look) node.closest('.app')?.setAttribute('data-board-look', look);
     void document.fonts?.ready.then(place);
 
     const current = new Feeder(node, spacer.current!, paper.current!, {
@@ -146,6 +190,7 @@ export function Feed({
     current.scan();
     return () => {
       observer?.disconnect();
+      rotation?.disconnect();
       node.removeEventListener('scroll', cover);
       placing.current = null;
       current.destroy();
