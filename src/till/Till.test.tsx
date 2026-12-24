@@ -301,7 +301,7 @@ describe('PDF', () => {
     expect(key(/^PDF/)).toHaveTextContent(/^PDF$/);
     expect(within(tape()).getByText('7 FastAPI')).toBeInTheDocument();
     expect(within(tape()).getByText('заново')).toBeInTheDocument();
-    const open = within(tape()).getByRole('link', { name: 'Открыть PDF' });
+    const open = within(tape()).getByRole('link', { name: 'Открыть resume.pdf' });
     expect(open).toHaveAttribute('href', `${window.location.origin}/api/resume/files/3/ru.pdf`);
     expect(open).toHaveAttribute('target', '_blank');
   });
@@ -368,7 +368,7 @@ describe('PDF', () => {
     await flush();
     expect(fetchMock).toHaveBeenLastCalledWith('/api/resume/pdf?lang=en', expect.anything());
     expect(screen.getByText('Request accepted')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open PDF' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open resume.pdf' })).toBeInTheDocument();
   });
 });
 

@@ -228,7 +228,7 @@ function PdfPiece({
         <>
           <Row kind="total" left={t('receipt.total')} right={SHOWN_NAME} />
           <a className="tape-link" href={fileHref(apiUrl, url)} target="_blank" rel="noopener">
-            {t('pdf.openPdf')}
+            {t('pdf.open')} {SHOWN_NAME}
           </a>
         </>
       ) : (
