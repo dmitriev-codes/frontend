@@ -7,9 +7,21 @@ import { defineConfig } from '@playwright/test';
  */
 const port = 4173;
 
+const PHONES: readonly [string, number, number][] = [
+  ['m320', 320, 568],
+  ['m360', 360, 640],
+  ['m375', 375, 667],
+  ['m390', 390, 844],
+  ['m412', 412, 915],
+  ['t768', 768, 1024],
+  ['l844', 844, 390],
+];
+
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
+  // схема телефона (docs/tz-mobile.md разд. 9) идёт только на своих размерах
+  testIgnore: '**/mobile.e2e.ts',
   outputDir: 'node_modules/.playwright/results',
   fullyParallel: true,
   timeout: 60_000,
@@ -31,6 +43,12 @@ export default defineConfig({
     { name: 'w390', use: { viewport: { width: 390, height: 844 } } },
     { name: 'w1024', use: { viewport: { width: 1024, height: 768 } } },
     { name: 'w1440', use: { viewport: { width: 1440, height: 900 } } },
+    // docs/tz-mobile.md разд. 9: телефоны, планшет и телефон на боку
+    ...PHONES.map(([name, width, height]) => ({
+      name,
+      testIgnore: [],
+      use: { viewport: { width, height } },
+    })),
   ],
   // nginx.e2e.ts идёт против образа (NGINX_URL), свой сервер ему не нужен
   webServer: process.env.NGINX_URL
