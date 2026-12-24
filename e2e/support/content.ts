@@ -18,7 +18,8 @@ export function company(index: number, lang: Lang = 'ru'): string {
   return job[lang];
 }
 
-export function content(lang: Lang) {
+/** long — у первого места 60 достижений: кусок «Опыта» выше области ленты (tz-print §3 п.4). */
+export function content(lang: Lang, long = false) {
   const en = lang === 'en';
   return {
     version: 7,
@@ -60,7 +61,12 @@ export function content(lang: Lang) {
         website: null,
         industry: null,
         project: en ? `Project ${i + 1}` : `Проект ${i + 1}`,
-        items: [en ? `Achievement ${i + 1}` : `Достижение ${i + 1}`],
+        items:
+          long && i === 0
+            ? Array.from({ length: 60 }, (_, k) =>
+                en ? `Achievement 1.${k + 1}` : `Достижение 1.${k + 1}`,
+              )
+            : [en ? `Achievement ${i + 1}` : `Достижение ${i + 1}`],
         extra_projects: null,
         technologies: 'Python, PostgreSQL',
       })),

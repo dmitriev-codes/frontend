@@ -1,14 +1,6 @@
 import { company } from './support/content';
-import {
-  chunkKinds,
-  chunks,
-  expect,
-  key,
-  open,
-  startVisible,
-  tape,
-  test,
-} from './support/fixtures';
+import { chunkKinds, chunks, expect, key, open, tape, test } from './support/fixtures';
+import { expectFed, expectPaperClean, settled, watchPaper } from './support/paper';
 
 /** Заголовки вкладок как до исправлений (src/shell/Shell.tsx, словарь RU). */
 const NAME = 'Тест Тестов';
@@ -21,16 +13,19 @@ test.describe('§12 п.8: старые адреса', () => {
     await expect(key(page, 'experience')).toHaveAccessibleName(/0\/4/);
   });
 
-  test('/experience — исходный чек и первое место, лента на его начале, «1/4»', async ({
-    page,
-  }) => {
+  // лента на начале куска (п.3 §12 tz-fix-keys) заменена tz-print §3 п.10:
+  // исходный чек и кусок выходят из щели по очереди, как после нажатия клавиши
+  test('/experience — исходный чек и первое место выходят из щели, «1/4»', async ({ page }) => {
+    await watchPaper(page);
     await open(page, '/experience');
     const places = tape(page).locator('[data-chunk="experience"]');
     await expect(places).toHaveCount(1);
     await expect(places).toContainText(company(0));
     await expect.poll(() => chunkKinds(page)).toEqual(['receipt', 'experience']);
     await expect(key(page, 'experience')).toHaveAccessibleName(/1\/4/);
-    await expect.poll(() => startVisible(places)).toBe(true);
+    await settled(page);
+    await expectFed(page, places);
+    await expectPaperClean(page);
     await expect(page).toHaveTitle(`Опыт — ${NAME}`);
     expect(new URL(page.url()).pathname).toBe('/experience');
 
@@ -40,23 +35,29 @@ test.describe('§12 п.8: старые адреса', () => {
     await expect(places.last()).toContainText(company(1));
   });
 
-  test('/resume — «Обо мне» и «Навыки», лента на «Обо мне», сборка не запускается', async ({
+  test('/resume — «Обо мне» и «Навыки» выходят из щели, сборка не запускается', async ({
     page,
     api,
   }) => {
+    await watchPaper(page);
     await open(page, '/resume');
     await expect.poll(() => chunkKinds(page)).toEqual(['receipt', 'about', 'skills']);
-    await expect.poll(() => startVisible(tape(page).locator('[data-chunk="about"]'))).toBe(true);
+    await settled(page);
+    await expectFed(page, tape(page).locator('[data-chunk="skills"]'));
+    await expectPaperClean(page);
     await page.waitForTimeout(1000);
     expect(api.posts, 'сборка PDF запустилась сама').toBe(0);
     await expect(key(page, 'pdf')).not.toHaveAttribute('aria-busy', 'true');
     await expect(page).toHaveTitle(`Резюме — ${NAME}`);
   });
 
-  test('/contact — исходный чек и «Написать», лента на его начале', async ({ page }) => {
+  test('/contact — исходный чек и «Написать» выходят из щели', async ({ page }) => {
+    await watchPaper(page);
     await open(page, '/contact');
     await expect.poll(() => chunkKinds(page)).toEqual(['receipt', 'contact']);
-    await expect.poll(() => startVisible(tape(page).locator('[data-chunk="contact"]'))).toBe(true);
+    await settled(page);
+    await expectFed(page, tape(page).locator('[data-chunk="contact"]'));
+    await expectPaperClean(page);
     await expect(page).toHaveTitle(`Написать — ${NAME}`);
   });
 

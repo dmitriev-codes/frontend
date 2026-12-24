@@ -11,13 +11,13 @@ import {
   markChunks,
   marks,
   open,
-  startVisible,
   tape,
   tearKey,
   test,
   type ChunkKind,
   type KeyName,
 } from './support/fixtures';
+import { expectFed, settled } from './support/paper';
 
 /** Какой кусок печатает клавиша (§5). */
 const PRINTS: Record<KeyName, ChunkKind> = {
@@ -88,7 +88,8 @@ test.describe('§12 п.1: кликабельно только клавиши, с
   });
 });
 
-test.describe('§12 п.2–3: нажатие каждой клавиши', () => {
+// п.3 §12 tz-fix-keys (лента идёт к началу куска) заменён tz-print §3: кусок выходит из щели
+test.describe('§12 п.2 и tz-print §3 п.3: нажатие каждой клавиши', () => {
   for (const name of Object.keys(KEYS) as KeyName[]) {
     test(`«${name}»: адрес тот же, без вкладок и скачиваний, кусок за 1,5 с и виден`, async ({
       page,
@@ -106,14 +107,14 @@ test.describe('§12 п.2–3: нажатие каждой клавиши', () =>
       expect(watch.popups, 'открылась новая вкладка').toHaveLength(0);
       expect(watch.downloads, 'началось скачивание').toBe(0);
 
-      // п.3: начало куска и клавиатура в видимой части окна
-      const chunk = chunks(page).last();
-      await expect.poll(() => startVisible(chunk), { message: 'начало куска не видно' }).toBe(true);
+      // tz-print §3 п.3: кусок вышел из щели целиком, клавиатура в видимой части окна
+      await settled(page);
+      await expectFed(page, chunks(page).last());
       await expect.poll(() => keyboardVisible(page), { message: 'клавиатура не видна' }).toBe(true);
     });
   }
 
-  test('п.3 на длинной ленте: после многих нажатий начало нового куска и клавиатура видны', async ({
+  test('на длинной ленте: после многих нажатий новый кусок у щели, клавиатура видна', async ({
     page,
   }) => {
     await open(page);
@@ -122,9 +123,8 @@ test.describe('§12 п.2–3: нажатие каждой клавиши', () =>
       await key(page, name).click();
       const chunk = chunks(page).last();
       await expect(chunk).toHaveAttribute('data-chunk', PRINTS[name], { timeout: 1500 });
-      await expect
-        .poll(() => startVisible(chunk), { message: `начало «${name}» не видно` })
-        .toBe(true);
+      await settled(page);
+      await expectFed(page, chunk);
       await expect.poll(() => keyboardVisible(page), { message: 'клавиатура не видна' }).toBe(true);
     }
   });
