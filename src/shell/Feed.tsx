@@ -43,6 +43,30 @@ function still(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
+function px(style: CSSStyleDeclaration, name: string): number {
+  return parseFloat(style.getPropertyValue(name));
+}
+
+/**
+ * Телефон (docs/tz-mobile.md §5 п.5, §6 п.2): табло [data-board] лежит под лентой сверху области.
+ * Если после него до щели остаётся меньше --feed-room, табло прячется (data-board-hidden на .app)
+ * и лист начинается сразу под шапкой; иначе — под табло с отступом --feed-gap. Возвращает,
+ * сколько оставить над листом. От 1024 px переменных нет: 0, табло не трогается.
+ */
+function placeBoard(area: HTMLElement, board: HTMLElement | null): number {
+  const app = area.closest<HTMLElement>('.app');
+  const style = getComputedStyle(area);
+  const gap = px(style, '--feed-gap');
+  if (!app || !board || Number.isNaN(gap)) {
+    app?.removeAttribute('data-board-hidden');
+    return 0;
+  }
+  const lead = board.offsetHeight + gap;
+  const hidden = area.clientHeight - lead < (px(style, '--feed-room') || 0);
+  app.toggleAttribute('data-board-hidden', hidden);
+  return hidden ? 0 : lead;
+}
+
 /**
  * Область ленты над щелью ([data-feed]): бумага выходит из щели и уходит вверх.
  * onIdle — подача всего, что было на ленте, закончилась (или её остановила рука).
@@ -60,6 +84,9 @@ export function Feed({
   const spacer = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
   const feeder = useRef<Feeder | null>(null);
+  const lead = useRef(0);
+  const board = useRef<HTMLElement | null>(null);
+  const placing = useRef<(() => void) | null>(null);
   const idle = useRef(onIdle);
   useEffect(() => {
     idle.current = onIdle;
@@ -67,23 +94,47 @@ export function Feed({
 
   useLayoutEffect(() => {
     const node = area.current!;
+    // табло меняет высоту со шрифтами, шириной и языком, область — с окном
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
+    const place = () => {
+      const found = node.closest('.app')?.querySelector<HTMLElement>('[data-board]') ?? null;
+      if (found !== board.current) {
+        if (board.current) observer?.unobserve(board.current);
+        if (found) observer?.observe(found);
+        board.current = found;
+      }
+      const next = placeBoard(node, found);
+      if (next === lead.current) return;
+      lead.current = next;
+      feeder.current?.relead();
+    };
+    placing.current = place;
+    place();
+    observer?.observe(node);
+    void document.fonts?.ready.then(place);
+
     const current = new Feeder(node, spacer.current!, paper.current!, {
       style: STYLE,
       still: still(),
       onFeeding: (feeding) => node.toggleAttribute('data-feeding', feeding),
       onIdle: () => idle.current?.(),
+      lead: () => lead.current,
     });
     feeder.current = current;
     current.scan();
     return () => {
+      observer?.disconnect();
+      placing.current = null;
       current.destroy();
       feeder.current = null;
       node.removeAttribute('data-feeding');
     };
   }, []);
 
-  // каждый новый кусок на ленте встаёт в очередь подачи
+  // каждый новый кусок на ленте встаёт в очередь подачи; табло могло смениться (язык, данные)
   useLayoutEffect(() => {
+    placing.current?.();
     feeder.current?.scan();
   });
 
