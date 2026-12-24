@@ -415,3 +415,52 @@ describe('прокрутка', () => {
     expect(scrolled).toEqual([]);
   });
 });
+
+describe('язык', () => {
+  const printedChunks = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-chunk]')].map((item) => item.dataset.chunk);
+
+  it('подписи на английском, содержимое как пришло из API', async () => {
+    renderScreen(<Till />, makeContent(), 'en');
+    const group = screen.getByRole('group', { name: 'Keys' });
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map((item) => item.textContent),
+    ).toEqual(['Experience0/4', 'Skills', 'About me', 'PDF', 'JSON', 'Contact']);
+    fireEvent.click(within(group).getByRole('button', { name: /^Experience/ }));
+    await flush();
+    expect(screen.getByRole('heading', { level: 2, name: 'Компания 1' })).toBeInTheDocument();
+    expect(screen.getByText('Пункт 1.1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tear off receipt' })).toBeInTheDocument();
+  });
+
+  it('смена языка ленту не сбрасывает', async () => {
+    renderScreen(<Till />, makeContent());
+    fireEvent.click(key(/^Навыки/));
+    fireEvent.click(key(/^Написать/));
+    await flush(PRINT_MS * 2);
+    expect(printedChunks()).toEqual(['receipt', 'skills', 'contact']);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }));
+    expect(screen.getByRole('group', { name: 'Keys' })).toBeInTheDocument();
+    expect(printedChunks()).toEqual(['receipt', 'skills', 'contact']);
+  });
+});
+
+describe('«Написать» без Telegram в API', () => {
+  it('остаётся почта', async () => {
+    const content = makeContent();
+    renderScreen(
+      <Till />,
+      makeContent({ contacts: content.contacts.filter((item) => item.kind === 'email') }),
+    );
+    fireEvent.click(key(/^Написать/));
+    await flush();
+    const piece = tape().querySelector<HTMLElement>('[data-chunk="contact"]')!;
+    expect(within(piece).queryByText('@dmitriev_work')).toBeNull();
+    expect(within(piece).getByText('work.danil.dmitriev@gmail.com')).toHaveAttribute(
+      'href',
+      'mailto:work.danil.dmitriev@gmail.com',
+    );
+  });
+});
