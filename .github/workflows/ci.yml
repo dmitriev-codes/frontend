@@ -34,7 +34,7 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: Browser tests 390/1024/1440
+    name: Browser tests phone 320-844, 390/1024/1440
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
