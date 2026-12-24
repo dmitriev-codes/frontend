@@ -1,4 +1,6 @@
-/* раскладка кассы: табло и клавиши слева, принтер с чеком справа; детали — в design */
+/* раскладка кассы по ширине окна (docs/tz-fix-keys.md §9); детали — в design:
+   от 1360 — касса слева, лента справа, как на макете 1440;
+   до 1023 — лента сверху, клавиатура закреплена внизу экрана */
 
 html {
   scrollbar-gutter: stable;
@@ -9,12 +11,14 @@ body {
   background: var(--field);
 }
 
+/* --k — масштаб кассы; высоты от окна делятся на него, потому что zoom умножает и vh */
 .app {
+  --k: 1;
   display: grid;
   grid-template-columns: minmax(0, var(--panel-width)) var(--printer-width);
   column-gap: 76px;
   justify-content: center;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--k));
   box-sizing: border-box;
   padding: 0 var(--side);
 }
@@ -35,7 +39,7 @@ body {
   top: 0;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: calc(100vh / var(--k));
   box-sizing: border-box;
   padding: 34px 0 40px;
 }
@@ -45,10 +49,6 @@ body {
   align-items: center;
   gap: 16px;
   font: 600 17px/24px var(--font-text);
-}
-
-.app-title {
-  display: none;
 }
 
 .app-panel:focus {
@@ -61,14 +61,8 @@ body {
   flex-direction: column;
   justify-content: flex-end;
   gap: 28px;
+  min-height: 0;
   padding-top: 40px;
-}
-
-.app-display,
-.home-board {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
 }
 
 .home-lines {
@@ -85,22 +79,22 @@ body {
   visibility: hidden;
 }
 
+/* место под «Оторвать чек» занято всегда: строка под табло не меняет высоту */
+.app-status .status {
+  min-height: 40px;
+}
+
 .app-links {
   margin-top: -8px;
 }
 
-.not-found-code {
-  margin: 0;
-  font: 700 260px/0.8 var(--font-receipt);
-}
-
-/* принтер: щель внизу экрана, короткий чек стоит на ней; длинный («Опыт») оторван, щели не видно */
+/* принтер: щель внизу экрана, короткий чек стоит на ней */
 .app-printer {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--k));
   box-sizing: border-box;
   padding: 24px 0 26px;
 }
@@ -121,26 +115,9 @@ body {
   margin-bottom: -10px;
 }
 
-.app-printer:has(.teeth.down) {
-  padding-bottom: 96px;
-}
-
-.app-printer:has(.teeth.down) .slot {
-  display: none;
-}
-
-.app-printer:has(.teeth.down) .app-tape {
-  margin-bottom: 0;
-}
-
 /* длинное название места не раздвигает чек: переносится, даты остаются справа */
 .app .line {
   overflow-wrap: anywhere;
-}
-
-/* нижний край появляется, когда чек допечатан; срок задаёт Tape end */
-.app .tape > .teeth.down {
-  animation: reveal var(--print-step) both;
 }
 
 .app .tape .name {
@@ -174,33 +151,30 @@ body {
   cursor: pointer;
 }
 
-@media (max-width: 1360px) {
+/* до 1023: столбик «адрес, табло, строка, ссылки, лента», клавиатура закреплена внизу экрана.
+   Панель: строка под «Оторвать чек» (36 px, занята всегда) и клавиши по три в ряд по 48 px */
+@media (max-width: 1023.98px) {
   .app {
-    grid-template-columns: minmax(0, var(--panel-width));
-    row-gap: 40px;
-  }
+    --rows: 2;
+    --keys-gap: 8px;
+    --panel-pad: 12px;
+    --tear-height: 36px;
+    --keys-height: calc(var(--rows) * 48px + (var(--rows) - 1) * var(--keys-gap));
+    --panel-height: calc(
+      var(--panel-pad) + var(--tear-height) + var(--keys-gap) + var(--keys-height) +
+        var(--panel-pad) + env(safe-area-inset-bottom)
+    );
+    --column: 560px;
 
-  .app-side {
-    position: static;
-    height: auto;
-    padding-bottom: 0;
-  }
-
-  .app-printer {
-    min-height: 0;
-    padding-top: 0;
-  }
-}
-
-@media (max-width: 720px) {
-  /* на телефоне один столбик: адрес, табло, строка, ссылки, controls, чек, footer */
-  .app {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
     gap: 24px;
-    padding: 12px var(--side) 0;
+    min-height: 0;
+    padding: 12px var(--side) calc(var(--panel-height) + 24px);
+  }
+
+  .app:has(.keys > :nth-child(7)) {
+    --rows: 3;
   }
 
   .app-side,
@@ -210,13 +184,6 @@ body {
 
   .app-host {
     order: 0;
-    gap: 12px;
-    font-size: 15px;
-  }
-
-  .app-title {
-    display: inline;
-    margin-left: auto;
   }
 
   .app-display {
@@ -232,37 +199,91 @@ body {
     margin-top: 0;
   }
 
-  .app-controls {
-    order: 4;
-  }
-
   .app-printer {
-    order: 5;
+    order: 4;
+    min-height: 0;
     padding: 0;
   }
 
-  .app-footer {
-    order: 6;
-    position: sticky;
+  /* начало куска после прокрутки не уходит под панель */
+  .app .chunk {
+    scroll-margin-bottom: var(--panel-height);
+  }
+
+  .app-controls {
+    position: fixed;
+    right: 0;
     bottom: 0;
+    left: 0;
     z-index: 1;
-    margin: 0 calc(-1 * var(--side));
-    padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom));
+    max-width: var(--column);
+    margin: 0 auto;
+    padding: calc(var(--panel-pad) + var(--tear-height) + var(--keys-gap)) var(--side)
+      calc(var(--panel-pad) + env(safe-area-inset-bottom));
     background: var(--field);
   }
 
-  .app.no-display-mobile .app-display {
-    display: none;
+  .app-controls .keys {
+    --key-height: 48px;
+    --key-gap: var(--keys-gap);
   }
 
-  .not-found-code {
-    font-size: 160px;
+  .app-status .status {
+    min-height: 0;
+  }
+
+  .app .app-status .key.app-tear {
+    --key-height: var(--tear-height);
+    position: fixed;
+    right: max(var(--side), (100vw - var(--column)) / 2);
+    bottom: calc(var(--panel-height) - var(--panel-pad) - var(--tear-height));
+    z-index: 2;
+  }
+}
+
+/* 721–1023: лента и панель не шире 560 px и стоят по центру */
+@media (min-width: 721px) and (max-width: 1023.98px) {
+  .app {
+    align-items: center;
+  }
+
+  .app-host,
+  .app-display,
+  .app-status,
+  .app-links {
+    align-self: stretch;
+  }
+
+  .app-printer {
+    width: 100%;
+    max-width: var(--column);
+  }
+
+  /* клавиши как на телефоне: в 560 px три клавиши в ряд с кеглем 1440 не помещаются */
+  .app-controls .keys {
+    --key-font: 700 21px/20px var(--font-receipt);
+    --key-pad: 10px;
+  }
+
+  .app .app-status .key.app-tear {
+    --key-font: 700 21px/20px var(--font-receipt);
+    --key-pad: 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-host {
+    gap: 12px;
+    font-size: 15px;
+  }
+
+  .app-controls {
+    max-width: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app .piece,
-  .app .tape > .teeth.down {
+  .app .piece {
     animation: none;
   }
 }
