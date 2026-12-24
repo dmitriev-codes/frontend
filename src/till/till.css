@@ -121,7 +121,7 @@
   /* колонка на всю ширину: в 560 px планшета шапка в одну строку не помещается */
   .app {
     --column: 100%;
-    --head: var(--phone-head-side, 52px);
+    --head: calc(var(--phone-head-side, 52px) + env(safe-area-inset-top));
     --rows: 1;
     --dock-pad: var(--phone-dock-pad-side, 8px);
     --keys-height: calc(
