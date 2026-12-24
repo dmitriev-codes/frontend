@@ -53,6 +53,63 @@ test.describe('tz-print §8 п.8: отрыв чека', () => {
     await expectPaperClean(page);
   });
 
+  test('от нажатия «Оторвать чек» до конца подачи нового чека не больше 1,6 с', async ({
+    page,
+  }) => {
+    await open(page);
+    await key(page, 'about').click();
+    await key(page, 'skills').click();
+    await expect.poll(() => chunkKinds(page)).toEqual(['receipt', 'about', 'skills']);
+    await settled(page);
+
+    // В странице: момент клика и последний кадр, где что-то ещё двигалось —
+    // флаги подачи/отрыва, летящий чек или клочки, сдвиг исходного чека.
+    await page.evaluate(() => {
+      const w = window as unknown as { tearProbe: { t0: number; last: number } };
+      w.tearProbe = { t0: 0, last: 0 };
+      let prev = '';
+      const tick = (now: number) => {
+        const p = w.tearProbe;
+        if (p.t0) {
+          const feed = document.querySelector('[data-feed]');
+          const r = document
+            .querySelector('[data-feed] [data-chunk="receipt"]')
+            ?.getBoundingClientRect();
+          const pos = r ? `${r.top.toFixed(1)}:${r.bottom.toFixed(1)}` : '';
+          const busy =
+            !!feed?.hasAttribute('data-feeding') ||
+            !!feed?.hasAttribute('data-tearing') ||
+            !!document.querySelector('[data-torn], [data-scrap]') ||
+            pos !== prev;
+          prev = pos;
+          if (busy) p.last = now;
+          if (now - p.t0 > 4000) return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      document.addEventListener(
+        'click',
+        (e) => {
+          w.tearProbe.t0 = e.timeStamp;
+        },
+        { capture: true, once: true },
+      );
+    });
+
+    await tearKey(page).click();
+    await settled(page);
+    await page.waitForTimeout(300);
+    const { t0, last } = await page.evaluate(
+      () => (window as unknown as { tearProbe: { t0: number; last: number } }).tearProbe,
+    );
+    expect(t0, 'клик по «Оторвать чек» не пойман').toBeGreaterThan(0);
+    await expect.poll(() => chunkKinds(page)).toEqual(['receipt']);
+    expect(Math.round(last - t0), 'отрыв и подача нового чека дольше 1,6 с').toBeLessThanOrEqual(
+      TEAR_MS,
+    );
+  });
+
   test('три отрыва подряд и повторные нажатия «Оторвать чек» ничего не ломают', async ({
     page,
   }) => {
