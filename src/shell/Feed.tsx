@@ -24,6 +24,7 @@ const STYLE: FeedStyle = {
   settle: 70,
   pull: 300,
   pullTick: 16,
+  refeed: 700,
 };
 
 /** Что Till спрашивает у подачи. */

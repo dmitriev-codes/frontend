@@ -30,6 +30,8 @@ export interface FeedStyle {
   readonly pull: number;
   /** Шаг протяжки, мс. */
   readonly pullTick: number;
+  /** Исходный чек после отрыва выходит без пауз и не дольше, мс (§4: весь отрыв ≤ 1,6 с). */
+  readonly refeed: number;
 }
 
 export interface FeedOptions {
@@ -80,6 +82,8 @@ export class Feeder {
   /** Где подача сама поставила бумагу: прокрутка в другое место — рука. */
   private wrote = 0;
   private settleTimer = 0;
+  /** Следующий кусок — первый на новом листе после отрыва. */
+  private fresh = false;
   private readonly cleanup: (() => void)[] = [];
 
   constructor(area: HTMLElement, spacer: HTMLElement, paper: HTMLElement, options: FeedOptions) {
@@ -164,7 +168,10 @@ export class Feeder {
     // новый лист (после отрыва лента монтируется заново): он весь ещё в принтере
     const sheet = this.paper.firstElementChild;
     if (sheet !== this.sheet) {
-      if (this.sheet) this.reset();
+      if (this.sheet) {
+        this.reset();
+        this.fresh = true;
+      }
       this.sheet = sheet;
     }
     for (const piece of this.paper.querySelectorAll<HTMLElement>(PIECE)) {
@@ -287,6 +294,8 @@ export class Feeder {
     const { area, options } = this;
     const { style } = options;
     const { start, end } = this.target(piece);
+    const fresh = this.fresh;
+    this.fresh = false;
 
     if (options.still) {
       this.scrollTo(Math.max(area.scrollTop, end));
@@ -316,6 +325,14 @@ export class Feeder {
     const jerk = () => Math.max(1, style.line * (1 - Math.random() * style.jitter));
     let jerks = 0;
     let tick = style.tick;
+    // после отрыва тот же ритм рывков, но без пауз и с шагом, чтобы уложиться в style.refeed
+    if (fresh) {
+      const jerksLeft = Math.max(
+        1,
+        (end - Math.max(start, area.scrollTop)) / (style.line * (1 - style.jitter / 2)),
+      );
+      tick = Math.min(style.tick, style.refeed / jerksLeft);
+    }
     const printing = () => {
       const now = area.scrollTop;
       if (now < end - 1) this.scrollTo(Math.min(end, now + jerk()));
@@ -325,9 +342,11 @@ export class Feeder {
         return;
       }
       jerks += 1;
-      tick = Math.max(style.fastest, tick * style.accel);
+      if (!fresh) tick = Math.max(style.fastest, tick * style.accel);
       const rest =
-        jerks % style.burst === 0 ? wobble((style.pause * tick) / style.tick, style.jitter) : 0;
+        !fresh && jerks % style.burst === 0
+          ? wobble((style.pause * tick) / style.tick, style.jitter)
+          : 0;
       this.timer = window.setTimeout(printing, wobble(tick, style.jitter) + rest);
     };
 
