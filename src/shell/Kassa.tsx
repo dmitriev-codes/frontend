@@ -32,7 +32,7 @@ export function Kassa({ board, controls, tape, onFed, feed }: Props) {
         {t('skip')}
       </a>
       <div className="app-side">
-        <header className="app-host">
+        <header className="app-host" data-head>
           <span>{window.location.host}</span>
           <LangKey />
         </header>
