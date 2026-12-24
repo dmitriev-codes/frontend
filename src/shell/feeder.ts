@@ -148,6 +148,7 @@ export class Feeder {
       const observer = new ResizeObserver(() => {
         const next = area.clientHeight;
         if (next === height) return;
+        this.fill();
         // область стала выше или ниже: у щели остаётся то же место бумаги
         const released = area.scrollTop + height - this.spacerHeight;
         height = next;
@@ -173,7 +174,21 @@ export class Feeder {
 
   /** Линия начала листа сменилась (табло показалось, скрылось, поменяло высоту). */
   relead() {
+    this.fill();
     if (!this.running) this.normalize();
+  }
+
+  /**
+   * Телефон (docs/tz-mobile.md §6 п.2): исходный чек короче места от табло до щели — под ним
+   * чистая бумага до щели, иначе верх чека не встанет под табло. Пока на листе один кусок.
+   */
+  private fill() {
+    const pieces = this.paper.querySelectorAll<HTMLElement>(PIECE);
+    const piece = pieces[0];
+    if (pieces.length !== 1 || !piece) return;
+    const lead = this.lead;
+    const edge = topIn(piece, this.area) - topIn(this.paper, this.area);
+    piece.style.minHeight = lead ? `${Math.floor(this.area.clientHeight - lead - edge)}px` : '';
   }
 
   /** Новый лист: вся бумага в принтере, очередь пуста. */
@@ -205,6 +220,7 @@ export class Feeder {
       this.seen.add(sheet);
       this.queue.push(sheet);
     }
+    this.fill();
     this.next();
   }
 
