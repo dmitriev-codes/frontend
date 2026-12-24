@@ -13,3 +13,10 @@
 .app .item.dash > :first-child {
   text-align: center;
 }
+
+/* место под QR, пока он рисуется: кусок не растёт после подачи */
+.app .contact .qr-blank {
+  flex: none;
+  width: var(--qr);
+  height: var(--qr);
+}
