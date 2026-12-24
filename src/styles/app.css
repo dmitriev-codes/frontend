@@ -66,8 +66,20 @@ body {
   padding-top: 40px;
 }
 
+/* табло забирает свободную высоту; в окне ниже 900 px касса не влезает — уменьшается только табло:
+   строки сжимаются целиком, без обрезки и переносов; 244 px — высота самого высокого набора строк на 1440 */
+.app-display {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  container-type: size;
+}
+
 .home-lines {
   display: grid;
+  zoom: clamp(0.5, tan(atan2(100cqh, 244px)), 1);
 }
 
 .home-line {
@@ -203,6 +215,12 @@ body {
 
   .app-display {
     order: 1;
+    flex: none;
+    container-type: normal;
+  }
+
+  .home-lines {
+    zoom: 1;
   }
 
   .app-status {
