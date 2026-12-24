@@ -113,7 +113,7 @@ export async function wheel(page: Page, dy: number) {
 
 /** Строка, показавшаяся не у щели или полупрозрачной, бумага под щелью, сдвиг щели. */
 export interface Fault {
-  readonly kind: 'appear' | 'fade' | 'below' | 'slot' | 'page';
+  readonly kind: 'appear' | 'jump' | 'fade' | 'below' | 'slot' | 'page';
   readonly text: string;
   readonly top: number;
   readonly slot: number;
@@ -131,8 +131,10 @@ interface PaperWatch {
  * - каждая строка ленты (текстовый лист внутри #receipt) в первый кадр, когда попала
  *   в область ленты, пришла из-под щели: в прошлом кадре она стояла ниже линии щели
  *   (а если её тогда ещё не было — стоит не выше щели на две высоты строки) и непрозрачна.
- *   Так строка не «проявляется» и не появляется готовым блоком выше щели, а быстрая
- *   протяжка остатка, где строка за кадр проходит несколько строк, нарушением не считается;
+ *   Так строка не «проявляется» и не появляется готовым блоком выше щели. Пока бумагу
+ *   подаёт принтер (data-feeding), в этот первый кадр строка ещё частью под щелью
+ *   (низ не выше щели на 2 px): рывок подачи не перескакивает строку целиком.
+ *   Прокрутка рукой этим не ограничена;
  * - ниже линии щели в колонке ленты нет бумаги (летящий оторванный чек не в #receipt);
  * - щель не двигается (кроме вздрагивания при отрыве);
  * - страницу не перебрасывает: окно не прокручивается, движется только бумага.
@@ -197,7 +199,11 @@ export async function watchPaper(page: Page) {
           const text = (el.textContent ?? '').trim().slice(0, 40);
           const was = before.get(el);
           const fromSlot = was === undefined ? r.top >= line - 2 * lineHeight - 2 : was >= line - 1;
+          // Принтер подаёт бумагу сам: в первый видимый кадр строка ещё частью под щелью,
+          // целиком над щелью её не видно ни в одном кадре (разд. 8 п.2).
+          const atSlot = !feedEl.hasAttribute('data-feeding') || r.bottom >= line - 2;
           if (!fromSlot) state.faults.push({ kind: 'appear', text, top: r.top, slot: line });
+          else if (!atSlot) state.faults.push({ kind: 'jump', text, top: r.bottom, slot: line });
           else if (!opaque(el, receipt))
             state.faults.push({ kind: 'fade', text, top: r.top, slot: line });
         }
