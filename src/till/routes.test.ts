@@ -13,9 +13,9 @@ describe('entryFor', () => {
       focus: 1,
       place: 1,
     });
-    const resume = entryFor('/cv');
-    expect(resume.chunks.map((chunk) => chunk.kind)).toEqual(['about', 'skills']);
-    expect(resume.focus).toBe(resume.chunks[0]?.id);
+    const cv = entryFor('/cv');
+    expect(cv.chunks.map((chunk) => chunk.kind)).toEqual(['about', 'skills']);
+    expect(cv.focus).toBe(cv.chunks[0]?.id);
     expect(entryFor('/contact').chunks.map((chunk) => chunk.kind)).toEqual(['contact']);
   });
 

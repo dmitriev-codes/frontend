@@ -33,7 +33,7 @@ export function content(lang: Lang, long = false) {
         nickname: 'tester',
         location: en ? 'Testville' : 'Тестоград',
         about: en ? 'About me text' : 'Текст о себе',
-        resume_updated_at: '2026-12-20T10:00:00Z',
+        cv_updated_at: '2026-12-20T10:00:00Z',
       },
       contacts: [
         {

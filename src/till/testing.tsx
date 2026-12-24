@@ -35,7 +35,7 @@ export function makeContent(overrides: Partial<Content> = {}): Content {
       nickname: 'senss',
       location: 'Москва',
       about: 'Абзац о себе.\n\nЧто делаю:\n- первое\n- второе\n\nПоследний абзац.',
-      resume_updated_at: '2026-12-22T21:20:00+03:00',
+      cv_updated_at: '2026-12-22T21:20:00+03:00',
     },
     contacts: [
       {

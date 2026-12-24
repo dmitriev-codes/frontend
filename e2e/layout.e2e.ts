@@ -58,20 +58,20 @@ test.describe('§12 п.11: ссылка «Резюме»', () => {
   }, testInfo) => {
     await open(page);
     const links = page.locator('nav.app-links a');
-    const resume = links.first();
-    await expect(resume).toHaveText('Резюме');
+    const cv = links.first();
+    await expect(cv).toHaveText('Резюме');
     await expect(links.nth(1)).toHaveText('GitHub');
 
     // §12 п.11 требует первый экран при 390 и 1440 px
     if (testInfo.project.name !== 'w1024') {
-      const box = await resume.boundingBox();
+      const box = await cv.boundingBox();
       const height = page.viewportSize()?.height ?? 0;
       expect(box, 'ссылки «Резюме» нет на экране').not.toBeNull();
       expect(box!.y).toBeGreaterThanOrEqual(0);
       expect(box!.y + box!.height, 'ссылка «Резюме» ниже первого экрана').toBeLessThanOrEqual(
         height,
       );
-      const covered = await resume.evaluate((el) => {
+      const covered = await cv.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return !(hit && el.contains(hit));
