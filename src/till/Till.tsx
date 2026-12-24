@@ -27,7 +27,10 @@ function printTime(): number {
 /** Положение прокрутки в момент нажатия: если к готовности куска оно другое, человек читает сам. */
 interface Follow {
   readonly id: number;
+  /** Прокрутка в момент нажатия; NaN у кусков, напечатанных при входе по адресу. */
   readonly y: number;
+  /** Кусок, которого пришлось ждать (PDF): к нему идём, только если человек ничего не делал (§3 п.8). */
+  readonly waited: boolean;
 }
 
 function scrollToChunk(id: number) {
@@ -48,15 +51,15 @@ export function Till() {
   const [place, setPlace] = useState(entry.place);
   const nextId = useRef(entry.chunks.length + 1);
   const follow = useRef<Follow | null>(
-    entry.focus === null ? null : { id: entry.focus, y: Number.NaN },
+    entry.focus === null ? null : { id: entry.focus, y: Number.NaN, waited: false },
   );
 
   const published: Published | null = state.status === 'ready' ? state.published : null;
   const jobs = published?.content.jobs.length ?? 0;
 
-  const press = useCallback((): number => {
+  const press = useCallback((waited = false): number => {
     const id = nextId.current++;
-    follow.current = { id, y: window.scrollY };
+    follow.current = { id, y: window.scrollY, waited };
     return id;
   }, []);
 
@@ -67,12 +70,13 @@ export function Till() {
   );
   const pdf = usePdf(getAppConfig().apiUrl, lang, onPdf);
 
-  // напечатан кусок: лента идёт к его началу, если после нажатия человек ничего не нажимал и не прокручивал
+  // напечатан кусок последнего нажатия: лента идёт к его началу (§3 п.5);
+  // ждущий кусок — только если после нажатия человек ничего не нажимал и не прокручивал (§3 п.8)
   const last = printed.at(-1);
   useEffect(() => {
     const target = follow.current;
     if (!last || !target || target.id !== last.id || Number.isNaN(target.y)) return;
-    if (Math.abs(window.scrollY - target.y) < 2) scrollToChunk(last.id);
+    if (!target.waited || Math.abs(window.scrollY - target.y) < 2) scrollToChunk(last.id);
     follow.current = null;
   }, [last]);
 
@@ -96,7 +100,7 @@ export function Till() {
 
   const buildPdf = () => {
     if (pdf.running) return;
-    pdfId.current = press();
+    pdfId.current = press(true);
     pdf.start();
   };
 

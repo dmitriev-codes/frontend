@@ -371,3 +371,47 @@ describe('PDF', () => {
     expect(screen.getByRole('link', { name: 'Open PDF' })).toBeInTheDocument();
   });
 });
+
+describe('прокрутка', () => {
+  let scrolled: string[];
+
+  beforeEach(() => {
+    scrolled = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push(this.id);
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  });
+
+  it('клавиша: лента идёт к началу куска, даже если страницу прокрутили', async () => {
+    renderScreen(<Till />, makeContent());
+    fireEvent.click(key(/^Навыки/));
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 500 });
+    await flush(PRINT_MS);
+    expect(scrolled).toEqual(['chunk-1']);
+  });
+
+  it('куски в очереди: лента идёт к каждому, когда он начинает печататься', async () => {
+    renderScreen(<Till />, makeContent());
+    fireEvent.click(key(/^Навыки/));
+    fireEvent.click(key(/^Обо мне/));
+    await flush(PRINT_MS * 2);
+    expect(scrolled).toEqual(['chunk-1', 'chunk-2']);
+  });
+
+  it('PDF: если после нажатия прокрутили, кусок молча допечатывается', async () => {
+    let finish: (value: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+    renderScreen(<Till />, makeContent());
+    fireEvent.click(key(/^PDF/));
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 300 });
+    finish(await reply(build(7)));
+    await flush(PRINT_MS);
+    expect(chunks()).toEqual(['receipt', 'pdf']);
+    expect(scrolled).toEqual([]);
+  });
+});
