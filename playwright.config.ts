@@ -12,6 +12,10 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   outputDir: 'node_modules/.playwright/results',
   fullyParallel: true,
+  timeout: 60_000,
+  // принтер печатает куски по одному: очередь из нескольких кусков дольше 5 с по умолчанию;
+  // сроки из ТЗ (1,5 с) заданы в самих проверках
+  expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
