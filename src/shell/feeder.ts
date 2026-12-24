@@ -344,20 +344,37 @@ export class Feeder {
       else this.after(style.tick, printing);
     };
 
-    // после отрыва бумага выходит по часам, а не по числу рывков: на медленной машине кадры
-    // реже, но выезд всё равно кончается за style.refeed, и без отдачи (весь отрыв ≤ 1,6 с)
-    const refeeding = (began: number, origin: number, duration: number) => {
+    // после отрыва — те же рывки блоками, но к сроку по часам (весь отрыв ≤ 1,6 с): запас
+    // времени сверх кадра на рывок делится на оставшиеся паузы; нет запаса — рывок в строку
+    // каждый кадр, без пауз; на медленной машине кадры реже, а срок тот же
+    const refeeding = (deadline: number, burst: number) => {
       const now = area.scrollTop;
-      const share = duration > 0 ? (performance.now() - began) / duration : 1;
-      const goal = origin + (end - origin) * Math.min(1, share);
-      // отстали — догоняем, но за кадр не дальше шага протяжки: строка выходит по частям
-      if (goal > now) this.scrollTo(Math.min(end, goal, now + style.pullLine));
-      const stuck = share >= 1 && area.scrollTop <= now + 0.5;
-      if (area.scrollTop >= end - 1 || stuck) {
-        this.done();
+      const left = deadline - performance.now();
+      const frames = Math.ceil((end - now) / style.line);
+      const spare = left - frames * FRAME;
+      // неровность рывков — из того же запаса, но паузам его достаётся больше
+      const loose = Math.min(1, Math.max(0, spare) / Math.max(left, FRAME));
+      const size = style.line * (1 - Math.random() * style.jitter * loose);
+      this.scrollTo(Math.min(end, now + size));
+      if (area.scrollTop >= end - 1 || area.scrollTop <= now + 0.5) {
+        if (left - FRAME >= 2 * style.settle) this.recoil();
+        else this.done();
         return;
       }
-      this.after(0, () => refeeding(began, origin, duration));
+      if (burst > 1) {
+        this.after(0, () => refeeding(deadline, burst - 1));
+        return;
+      }
+      const pauses = Math.max(1, Math.floor(frames / style.burst));
+      // пауза — пропущенные кадры (after: до FRAME — это просто следующий кадр); запаса
+      // меньше кадра — пропускаем кадр, но не после каждого блока
+      const share = Math.max(0, spare) / pauses;
+      const rest =
+        share >= FRAME || Math.random() < share / FRAME
+          ? Math.min(wobble(style.pause, style.jitter), Math.max(share + FRAME, 2 * FRAME))
+          : 0;
+      const next = Math.max(1, Math.round(wobble(style.burst, style.jitter)));
+      this.after(rest, () => refeeding(deadline, next));
     };
 
     // рывок не длиннее строки: строка всегда выходит из щели по частям
@@ -366,10 +383,7 @@ export class Feeder {
     let tick = style.tick;
     const printing = () => {
       if (fresh) {
-        // обычным ритмом, но не дольше style.refeed
-        const origin = area.scrollTop;
-        const duration = Math.min(style.refeed, ((end - origin) / style.line) * style.tick);
-        refeeding(performance.now(), origin, duration);
+        refeeding(performance.now() + style.refeed, style.burst);
         return;
       }
       const now = area.scrollTop;
