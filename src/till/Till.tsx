@@ -125,7 +125,7 @@ export function Till() {
           <Key onClick={() => print({ kind: 'skills' })}>{t('key.skills')}</Key>
           <Key onClick={() => print({ kind: 'about' })}>{t('key.about')}</Key>
           <Key
-            aria-busy={pdf.running}
+            aria-busy={pdf.running || undefined}
             note={progress ? `${progress.steps.length}/${totalSteps(progress)}` : undefined}
             onClick={buildPdf}
           >
