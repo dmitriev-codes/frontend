@@ -1,6 +1,7 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import { useContent } from '../api/content';
 import { getAppConfig } from '../config';
+import { Feed, type FeedHandle } from './Feed';
 import { useI18n } from './i18n';
 import { LangKey } from './parts';
 
@@ -11,13 +12,16 @@ interface Props {
   readonly controls: ReactNode;
   /** Лента: <Tape> с кусками <Piece>. */
   readonly tape: ReactNode;
+  /** Подача всего, что на ленте, закончилась: принтер берёт следующий кусок. */
+  readonly onFed?: () => void;
+  readonly feed?: Ref<FeedHandle>;
 }
 
 /**
  * Касса: адрес и RU/EN, табло, клавиатура и ссылки слева, принтер с лентой справа.
  * Раскладка по ширине окна — в styles/app.css.
  */
-export function Kassa({ board, controls, tape }: Props) {
+export function Kassa({ board, controls, tape, onFed, feed }: Props) {
   const { t } = useI18n();
   // принтер после загрузки — новый элемент, а не сдвиг старого: «печать» сменяется чеком без прыжка (CLS)
   const printed = useContent().state.status;
@@ -45,8 +49,10 @@ export function Kassa({ board, controls, tape }: Props) {
         tabIndex={-1}
         key={printed}
       >
-        <div className="app-tape">{tape}</div>
-        <div className="slot" />
+        <Feed onIdle={onFed} handle={feed}>
+          {tape}
+        </Feed>
+        <div className="slot" data-slot />
       </section>
     </div>
   );

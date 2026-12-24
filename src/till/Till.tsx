@@ -4,6 +4,7 @@ import { totalSteps } from '../api/pdf';
 import type { Published } from '../api/types';
 import { getAppConfig } from '../config';
 import { useI18n } from '../shell/i18n';
+import type { FeedHandle } from '../shell/Feed';
 import { Kassa } from '../shell/Kassa';
 import { Key, Keys } from '../shell/parts';
 import { WithContent } from '../shell/Receipt';
@@ -11,18 +12,10 @@ import { useRouter } from '../shell/routerContext';
 import { Tape } from '../shell/Tape';
 import { Board } from './Board';
 import { ChunkPiece, ReceiptPiece, RefusalPiece } from './chunks';
-import { usePrinter, type NewChunk } from './printer';
+import { usePrinter, type Chunk, type NewChunk } from './printer';
 import { entryFor } from './routes';
 import { usePdf, type PdfResult } from './usePdf';
 import './till.css';
-
-/** Время печати куска: --print из design/tokens/tokens.css («.8s steps(14)»), без анимации — сразу. */
-function printTime(): number {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 0;
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--print');
-  const seconds = Number.parseFloat(value);
-  return Number.isFinite(seconds) ? seconds * 1000 : 800;
-}
 
 /**
  * Один экран: табло, клавиатура и ссылки слева, лента справа.
@@ -33,15 +26,37 @@ export function Till() {
   const { path } = useRouter();
   const { state } = useContent();
   const [entry] = useState(() => entryFor(path));
-  const [printMs] = useState(printTime);
-  const { printed, add, tear: tearTape } = usePrinter(entry.chunks, printMs);
+  const { printed, sheet, torn, add, done, tear: tearTape, refeed } = usePrinter(entry.chunks);
+  const feed = useRef<FeedHandle>(null);
   const [place, setPlace] = useState(entry.place);
   const nextId = useRef(entry.chunks.length + 1);
 
   const published: Published | null = state.status === 'ready' ? state.published : null;
   const jobs = published?.content.jobs.length ?? 0;
 
-  const press = useCallback((): number => nextId.current++, []);
+  // кусок, нажатый до того, как человек начал листать сам, остаётся в принтере и выходит,
+  // когда тот долистает до конца (§3 п.7, п.8); кусок, которого ждали (PDF), — ещё и если
+  // после его нажатия нажата другая клавиша
+  const pressedAt = useRef(new Map<number, number>());
+  const lastPress = useRef(0);
+  const press = useCallback((): number => {
+    const id = nextId.current++;
+    lastPress.current = performance.now();
+    pressedAt.current.set(id, lastPress.current);
+    return id;
+  }, []);
+  const stay = useRef(new Map<number, boolean>());
+  const stays = (chunk: Chunk): boolean => {
+    let decided = stay.current.get(chunk.id);
+    if (decided === undefined) {
+      const at = pressedAt.current.get(chunk.id) ?? 0;
+      decided =
+        (feed.current?.touchedSince(at) ?? false) ||
+        (chunk.kind === 'pdf' && lastPress.current > at);
+      stay.current.set(chunk.id, decided);
+    }
+    return decided;
+  };
 
   const pdfId = useRef(0);
   const onPdf = useCallback(
@@ -68,7 +83,10 @@ export function Till() {
   const tear = () => {
     pdf.cancel();
     tearTape();
+    stay.current.clear();
+    pressedAt.current.clear();
     setPlace(0);
+    refeed();
   };
 
   const progress = pdf.progress;
@@ -80,6 +98,8 @@ export function Till() {
 
   return (
     <Kassa
+      onFed={done}
+      feed={feed}
       board={<Board key={published?.lang} lines={published?.content.board ?? []} tear={tearKey} />}
       controls={
         <Keys label={t('keys.label')}>
@@ -102,14 +122,19 @@ export function Till() {
       tape={
         <WithContent>
           {(data) => (
-            <Tape>
-              {entry.base === 'refusal' ? (
+            <Tape key={sheet}>
+              {torn ? null : entry.base === 'refusal' ? (
                 <RefusalPiece published={data} path={path} />
               ) : (
                 <ReceiptPiece published={data} />
               )}
               {printed.map((chunk) => (
-                <div key={chunk.id} id={`chunk-${chunk.id}`} className="chunk">
+                <div
+                  key={chunk.id}
+                  id={`chunk-${chunk.id}`}
+                  className="chunk"
+                  data-stay={stays(chunk) || undefined}
+                >
                   <ChunkPiece chunk={chunk} content={data.content} />
                 </div>
               ))}

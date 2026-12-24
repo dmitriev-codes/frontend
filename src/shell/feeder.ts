@@ -1,0 +1,322 @@
+/**
+ * Подача бумаги через щель (docs/tz-print.md §3).
+ *
+ * Область ленты — свой прокручиваемый блок, его нижний край — линия щели. Всё, что ниже
+ * линии, ещё в принтере; печать — это прокрутка блока рывками, прокрутка рукой — тот же
+ * блок, поэтому бумага идёт через щель и при печати, и под пальцем. Сверху у ленты
+ * распорка: пока бумаги меньше области, она держит чек на щели, а новый кусок — под ней.
+ */
+
+/** Характер подачи: варианты отличаются только этим. */
+export interface FeedStyle {
+  /** Строка: на столько бумага сдвигается за один рывок, px. */
+  readonly line: number;
+  /** Между рывками, мс. */
+  readonly tick: number;
+  /** Неровность рывков и пауз, 0..1. */
+  readonly jitter: number;
+  /** Рывков в блоке, после блока пауза. */
+  readonly burst: number;
+  /** Пауза между блоками, мс. */
+  readonly pause: number;
+  /** Отдача в конце подачи: бумагу чуть тянет назад в щель, px. */
+  readonly recoil: number;
+  /** Отдача длится, мс. */
+  readonly settle: number;
+  /** Протяжка невышедшего остатка не дольше, мс (§3 п.6: не дольше 0,4 с). */
+  readonly pull: number;
+  /** Шаг протяжки, мс. */
+  readonly pullTick: number;
+}
+
+export interface FeedOptions {
+  readonly style: FeedStyle;
+  /** Без анимации: бумага сразу в конечном положении. */
+  readonly still: boolean;
+  /** Подача стала / перестала идти (data-feeding). */
+  readonly onFeeding: (feeding: boolean) => void;
+  /** Всё, что было в очереди подачи, вышло или осталось в принтере. */
+  readonly onIdle: () => void;
+}
+
+const PIECE = '[data-chunk]';
+/** Кусок, который остаётся в принтере, пока его не вытянут прокруткой (§3 п.8). */
+const STAY = '[data-stay]';
+
+/** Верх элемента в координатах содержимого области (offsetTop не зависит от zoom). */
+function topIn(el: HTMLElement, root: HTMLElement): number {
+  let top = 0;
+  let node: HTMLElement | null = el;
+  while (node && node !== root) {
+    top += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return top;
+}
+
+/** Случайное отклонение ±jitter. */
+function wobble(value: number, jitter: number): number {
+  return value * (1 + (Math.random() * 2 - 1) * jitter);
+}
+
+export class Feeder {
+  private readonly area: HTMLElement;
+  private readonly spacer: HTMLElement;
+  private readonly paper: HTMLElement;
+  private readonly options: FeedOptions;
+  private readonly seen = new WeakSet<Element>();
+  private readonly queue: HTMLElement[] = [];
+  private sheet: Element | null = null;
+  private timer = 0;
+  private running = false;
+  private idleTimer = 0;
+  /** Когда человек последний раз сам листал ленту. */
+  private touched = Number.NEGATIVE_INFINITY;
+  private settleTimer = 0;
+  private readonly cleanup: (() => void)[] = [];
+
+  constructor(area: HTMLElement, spacer: HTMLElement, paper: HTMLElement, options: FeedOptions) {
+    this.area = area;
+    this.spacer = spacer;
+    this.paper = paper;
+    this.options = options;
+    this.reset();
+
+    const hand = () => this.hand();
+    const keys = (event: KeyboardEvent) => {
+      if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(event.key)) hand();
+    };
+    area.addEventListener('wheel', hand, { passive: true });
+    area.addEventListener('touchstart', hand, { passive: true });
+    area.addEventListener('keydown', keys);
+    area.addEventListener('scroll', this.onScroll, { passive: true });
+    this.cleanup.push(() => {
+      area.removeEventListener('wheel', hand);
+      area.removeEventListener('touchstart', hand);
+      area.removeEventListener('keydown', keys);
+      area.removeEventListener('scroll', this.onScroll);
+    });
+
+    // колесо над левой колонкой листает ленту: страница сама не прокручивается
+    const forward = (event: WheelEvent) => {
+      if (area.contains(event.target as Node) || event.ctrlKey) return;
+      const root = document.scrollingElement;
+      if (root && root.scrollHeight > root.clientHeight) return;
+      hand();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? area.clientHeight : 1;
+      area.scrollTop += event.deltaY * unit;
+    };
+    window.addEventListener('wheel', forward, { passive: true });
+    this.cleanup.push(() => window.removeEventListener('wheel', forward));
+
+    if (typeof ResizeObserver === 'function') {
+      let height = area.clientHeight;
+      const observer = new ResizeObserver(() => {
+        const next = area.clientHeight;
+        if (next === height) return;
+        // область стала выше или ниже: у щели остаётся то же место бумаги
+        const released = area.scrollTop + height - this.spacerHeight;
+        height = next;
+        this.setSpacer(Math.max(0, next - released));
+        area.scrollTop = released + this.spacerHeight - next;
+      });
+      observer.observe(area);
+      this.cleanup.push(() => observer.disconnect());
+    }
+  }
+
+  destroy() {
+    this.stop();
+    window.clearTimeout(this.idleTimer);
+    window.clearTimeout(this.settleTimer);
+    for (const off of this.cleanup) off();
+  }
+
+  /** Человек листал сам после момента at (performance.now()). */
+  touchedSince(at: number): boolean {
+    return this.touched > at;
+  }
+
+  /** Новый лист: вся бумага в принтере, очередь пуста. */
+  reset() {
+    this.stop();
+    this.queue.length = 0;
+    this.setSpacer(this.area.clientHeight);
+    this.area.scrollTop = 0;
+  }
+
+  /** Найти куски, которых ещё не было, и поставить их в очередь подачи. */
+  scan() {
+    // новый лист (после отрыва лента монтируется заново): он весь ещё в принтере
+    const sheet = this.paper.firstElementChild;
+    if (sheet !== this.sheet) {
+      if (this.sheet) this.reset();
+      this.sheet = sheet;
+    }
+    for (const piece of this.paper.querySelectorAll<HTMLElement>(PIECE)) {
+      if (this.seen.has(piece)) continue;
+      this.seen.add(piece);
+      if (!piece.closest(STAY)) this.queue.push(piece);
+    }
+    // пустой лист (после отрыва): из щели выходит только зубчатый край
+    if (sheet instanceof HTMLElement && !this.seen.has(sheet) && !sheet.querySelector(PIECE)) {
+      this.seen.add(sheet);
+      this.queue.push(sheet);
+    }
+    this.next();
+  }
+
+  private get spacerHeight(): number {
+    return this.spacer.offsetHeight;
+  }
+
+  private setSpacer(height: number) {
+    this.spacer.style.height = `${Math.round(height)}px`;
+  }
+
+  /** Бумага у щели: держать её на месте, а распорку оставить только под короткий чек. */
+  private normalize() {
+    const { area } = this;
+    const released = area.scrollTop + area.clientHeight - this.spacerHeight;
+    const spacer = Math.max(0, area.clientHeight - released);
+    const delta = this.spacerHeight - spacer;
+    if (Math.abs(delta) < 1) return;
+    const top = area.scrollTop - delta;
+    this.setSpacer(spacer);
+    area.scrollTop = top;
+  }
+
+  private onScroll = () => {
+    if (this.running) return;
+    window.clearTimeout(this.settleTimer);
+    this.settleTimer = window.setTimeout(() => this.normalize(), 120);
+  };
+
+  /** Рука важнее принтера (§3 п.7): подача прекращается, дальше человек листает сам. */
+  private hand() {
+    this.touched = performance.now();
+    if (!this.running) return;
+    this.stop();
+    this.queue.length = 0;
+    this.finish();
+  }
+
+  private stop() {
+    window.clearTimeout(this.timer);
+    this.paper.style.transform = '';
+    if (this.running) {
+      this.running = false;
+      this.options.onFeeding(false);
+    }
+  }
+
+  private next() {
+    if (this.running) return;
+    const piece = this.queue.shift();
+    if (!piece) {
+      this.finish();
+      return;
+    }
+    if (!piece.isConnected) {
+      this.next();
+      return;
+    }
+    this.running = true;
+    this.options.onFeeding(true);
+    this.feed(piece);
+  }
+
+  private finish() {
+    window.clearTimeout(this.idleTimer);
+    this.idleTimer = window.setTimeout(
+      () => {
+        if (!this.running && !this.queue.length) this.options.onIdle();
+      },
+      this.options.still ? 0 : this.options.style.tick,
+    );
+  }
+
+  private done() {
+    this.running = false;
+    this.options.onFeeding(false);
+    this.normalize();
+    this.next();
+  }
+
+  /** Куда встать после подачи куска: короткий — конец у щели, длинный — начало у верха области. */
+  private target(piece: HTMLElement): { start: number; end: number } {
+    const { area } = this;
+    const top = this.pieceTop(piece);
+    const bottom = topIn(piece, area) + piece.offsetHeight;
+    const max = area.scrollHeight - area.clientHeight;
+    return {
+      start: Math.min(max, Math.max(0, top - area.clientHeight)),
+      end: Math.min(max, Math.max(0, bottom - area.clientHeight), top),
+    };
+  }
+
+  /** Первый кусок листа выходит вместе с зубчатым краем над ним. */
+  private pieceTop(piece: HTMLElement): number {
+    const first = this.paper.querySelector(PIECE) === piece;
+    return topIn(first ? this.paper : piece, this.area);
+  }
+
+  private feed(piece: HTMLElement) {
+    const { area, options } = this;
+    const { style } = options;
+    const { start, end } = this.target(piece);
+
+    if (options.still) {
+      area.scrollTop = Math.max(area.scrollTop, end);
+      this.done();
+      return;
+    }
+
+    // протяжка: остаток прошлых кусков быстро выходит, пока новый кусок не встанет у щели
+    const from = area.scrollTop;
+    const pull = Math.max(0, start - from);
+    const pullSteps = pull > 0 ? Math.max(1, Math.floor(style.pull / style.pullTick)) : 0;
+    let step = 0;
+
+    const pulling = () => {
+      step += 1;
+      const t = step / pullSteps;
+      area.scrollTop = from + pull * (1 - (1 - t) * (1 - t));
+      if (step < pullSteps) this.timer = window.setTimeout(pulling, style.pullTick);
+      else printing();
+    };
+
+    let jerks = 0;
+    const printing = () => {
+      const now = area.scrollTop;
+      if (now < end - 1)
+        area.scrollTop = Math.min(end, now + Math.max(1, wobble(style.line, style.jitter)));
+      // дошли или дальше некуда (под zoom прокрутка округляется до пикселя экрана)
+      if (area.scrollTop <= now + 0.5) {
+        this.recoil();
+        return;
+      }
+      jerks += 1;
+      const rest = jerks % style.burst === 0 ? wobble(style.pause, style.jitter) : 0;
+      this.timer = window.setTimeout(printing, wobble(style.tick, style.jitter) + rest);
+    };
+
+    if (pullSteps) pulling();
+    else if (end > area.scrollTop) printing();
+    else this.timer = window.setTimeout(() => this.recoil(), style.tick);
+  }
+
+  /** Лёгкая отдача: бумагу тянет назад в щель и отпускает. */
+  private recoil() {
+    const { style } = this.options;
+    if (!style.recoil) {
+      this.done();
+      return;
+    }
+    this.paper.style.transform = `translateY(${style.recoil}px)`;
+    this.timer = window.setTimeout(() => {
+      this.paper.style.transform = '';
+      this.timer = window.setTimeout(() => this.done(), style.settle);
+    }, style.settle);
+  }
+}

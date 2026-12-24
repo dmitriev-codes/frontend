@@ -101,13 +101,15 @@ body {
   margin-top: -8px;
 }
 
-/* принтер: щель внизу экрана, короткий чек стоит на ней */
+/* принтер стоит на месте, движется бумага (docs/tz-print.md §3): щель закреплена у нижнего края
+   окна, над ней область ленты — свой прокручиваемый блок; ниже линии щели бумаги нет */
 .app-printer {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   align-items: center;
-  min-height: calc(100vh / var(--k));
+  height: calc(100vh / var(--k));
   box-sizing: border-box;
   padding: 24px 0 26px;
 }
@@ -118,14 +120,34 @@ body {
 
 .app-printer .slot {
   position: relative;
+  z-index: 1;
   align-self: stretch;
   flex: none;
 }
 
+/* нижний край области — линия щели; полоса прокрутки не видна, бумага листается колесом и пальцем */
 .app-tape {
-  width: var(--tape-width);
+  position: relative;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.app-tape::-webkit-scrollbar {
+  display: none;
+}
+
+.app-tape .feed-spacer {
+  flex: none;
+}
+
+.app-tape .tape {
   max-width: 100%;
-  margin-bottom: -10px;
+  margin: 0 auto;
 }
 
 /* длинное название места не раздвигает чек: переносится, даты остаются справа */
@@ -137,13 +159,14 @@ body {
   margin: 0;
 }
 
-/* печать рывками без прыжков: место под кусок занято сразу */
+/* кусок не растёт на месте: он целиком выходит из щели вместе с бумагой */
 .app .tape-paper {
   background: none;
 }
 
 .app .piece {
   background: var(--paper);
+  animation: none;
 }
 
 .tape-button {
@@ -186,8 +209,9 @@ body {
     display: flex;
     flex-direction: column;
     gap: 24px;
+    height: 100dvh;
     min-height: 0;
-    padding: 12px var(--side) calc(var(--panel-height) + 24px);
+    padding: 12px var(--side) var(--panel-height);
   }
 
   .app:has(.keys > :nth-child(7)) {
@@ -222,15 +246,14 @@ body {
     margin-top: 0;
   }
 
+  /* щель сразу над панелью клавиш, область ленты — всё, что осталось под ссылками */
   .app-printer {
+    position: static;
+    flex: 1 1 0;
     order: 4;
+    height: auto;
     min-height: 0;
     padding: 0;
-  }
-
-  /* начало куска после прокрутки не уходит под панель */
-  .app .chunk {
-    scroll-margin-bottom: var(--panel-height);
   }
 
   .app-controls {
@@ -308,11 +331,5 @@ body {
 
   .app-controls {
     max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app .piece {
-    animation: none;
   }
 }
