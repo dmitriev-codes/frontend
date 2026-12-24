@@ -13,6 +13,11 @@ export interface FeedStyle {
   readonly line: number;
   /** Между рывками, мс. */
   readonly tick: number;
+  /** Разгон длинного куска: каждый рывок короче прошлого в столько раз, но не короче fastest. */
+  readonly accel: number;
+  readonly fastest: number;
+  /** Бумагу на рывке ведёт вбок на ±sway px. */
+  readonly sway: number;
   /** Неровность рывков и пауз, 0..1. */
   readonly jitter: number;
   /** Рывков в блоке, после блока пауза. */
@@ -287,18 +292,25 @@ export class Feeder {
     };
 
     let jerks = 0;
+    let tick = style.tick;
     const printing = () => {
       const now = area.scrollTop;
       if (now < end - 1)
         area.scrollTop = Math.min(end, now + Math.max(1, wobble(style.line, style.jitter)));
       // дошли или дальше некуда (под zoom прокрутка округляется до пикселя экрана)
       if (area.scrollTop <= now + 0.5) {
+        this.paper.style.transform = '';
         this.recoil();
         return;
       }
+      if (style.sway) {
+        const x = (Math.random() * 2 - 1) * style.sway;
+        this.paper.style.transform = `translateX(${x.toFixed(2)}px)`;
+      }
       jerks += 1;
+      tick = Math.max(style.fastest, tick * style.accel);
       const rest = jerks % style.burst === 0 ? wobble(style.pause, style.jitter) : 0;
-      this.timer = window.setTimeout(printing, wobble(style.tick, style.jitter) + rest);
+      this.timer = window.setTimeout(printing, wobble(tick, style.jitter) + rest);
     };
 
     if (pullSteps) pulling();
