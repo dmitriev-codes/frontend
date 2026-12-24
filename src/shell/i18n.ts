@@ -69,7 +69,7 @@ export type Dictionary = Readonly<Record<MessageKey, string>>;
 
 const en: Dictionary = {
   'links.label': 'Links',
-  'links.resume': 'Resume',
+  'links.resume': 'CV',
   'keys.label': 'Keys',
   'key.experience': 'Experience',
   'key.skills': 'Skills',
@@ -105,7 +105,7 @@ const en: Dictionary = {
   'contact.email': 'Email',
   'contact.telegram': 'Telegram',
   'contact.qr': 'QR code:',
-  'resume.title': 'Resume',
+  'resume.title': 'CV',
   'resume.skills': 'Skills',
   'resume.about': 'About me',
   'resume.json': 'JSON',

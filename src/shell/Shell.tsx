@@ -12,7 +12,7 @@ import { Router } from './Router';
 
 const SECTION_TITLES: Readonly<Record<string, MessageKey>> = {
   '/experience': 'exp.title',
-  '/resume': 'resume.title',
+  '/cv': 'resume.title',
   '/contact': 'contact.title',
 };
 

@@ -79,7 +79,7 @@ test.describe('§12 п.1: кликабельно только клавиши, с
       const href = new URL(el.href ?? '');
       expect(el.underline, `${label}: ссылка не подчёркнута`).toBe(true);
       if (href.protocol === 'mailto:') continue;
-      // ссылки на файлы API (resume.pdf, resume.json, files) не страницы сайта
+      // ссылки на файлы API (cv.pdf, cv.json, files) не страницы сайта
       const sitePage = href.origin === origin && !href.pathname.startsWith('/api/');
       expect(sitePage, `${label}: ссылка на страницу сайта ${el.href}`).toBe(false);
       expect(el.target, `${label}: не в новой вкладке`).toBe('_blank');

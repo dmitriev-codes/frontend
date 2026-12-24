@@ -44,7 +44,7 @@ describe('клавиатура', () => {
         .map((item) => item.textContent),
     ).toEqual(['Опыт0/4', 'Навыки', 'Обо мне', 'PDF', 'JSON', 'Написать']);
     for (const link of screen.getAllByRole('link')) {
-      expect(link.getAttribute('href')).not.toMatch(/^\/(experience|resume|contact)?$/);
+      expect(link.getAttribute('href')).not.toMatch(/^\/(experience|cv|contact)?$/);
     }
   });
 
@@ -134,7 +134,7 @@ describe('клавиатура', () => {
     renderScreen(<Till />, makeContent(), 'en');
     fireEvent.click(within(screen.getByRole('group', { name: 'Keys' })).getByText('JSON'));
     await flush();
-    const href = `${window.location.origin}/api/resume.json?lang=en`;
+    const href = `${window.location.origin}/api/cv.json?lang=en`;
     expect(screen.getByText(`curl ${href}`)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open JSON' })).toHaveAttribute('href', href);
     expect(screen.getByRole('link', { name: 'Open JSON' })).toHaveAttribute('target', '_blank');
@@ -186,8 +186,8 @@ describe('адреса', () => {
     expect(key(/^Опыт/)).toHaveTextContent('1/4');
   });
 
-  it('/resume: «Обо мне» и «Навыки», сборка PDF сама не запускается', () => {
-    window.history.replaceState(null, '', '/resume');
+  it('/cv: «Обо мне» и «Навыки», сборка PDF сама не запускается', () => {
+    window.history.replaceState(null, '', '/cv');
     renderScreen(<Till />, makeContent());
     expect(chunks()).toEqual(['receipt', 'about', 'skills']);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -222,8 +222,8 @@ describe('ссылки', () => {
   it('первая — «Резюме»: PDF на языке сайта в новой вкладке', () => {
     renderScreen(<Till />, makeContent(), 'en');
     const links = within(screen.getByRole('navigation', { name: 'Links' })).getAllByRole('link');
-    expect(links[0]).toHaveTextContent('Resume');
-    expect(links[0]).toHaveAttribute('href', '/api/resume.pdf?lang=en');
+    expect(links[0]).toHaveTextContent('CV');
+    expect(links[0]).toHaveAttribute('href', '/api/cv.pdf?lang=en');
     expect(links[0]).toHaveAttribute('target', '_blank');
     expect(links[1]).toHaveTextContent('Telegram');
   });
@@ -253,8 +253,8 @@ function build(steps: number, overrides: Partial<Build> = {}): Build {
     version: 3,
     lang: 'ru',
     steps: FULL.slice(0, steps).map((step) => ({ key: step, at: '2026-12-23T10:00:00Z' })),
-    url: done ? '/api/resume/files/3/ru.pdf' : null,
-    filename: done ? 'resume.pdf' : null,
+    url: done ? '/api/cv/files/3/ru.pdf' : null,
+    filename: done ? 'cv.pdf' : null,
     error: null,
     ...overrides,
   };
@@ -281,7 +281,7 @@ describe('PDF', () => {
     expect(key(/^PDF/)).toHaveAttribute('aria-busy', 'true');
     await flush();
     expect(fetchMock).toHaveBeenLastCalledWith(
-      '/api/resume/pdf?lang=ru',
+      '/api/cv/pdf?lang=ru',
       expect.objectContaining({ method: 'POST' }),
     );
     expect(key(/^PDF/)).toHaveTextContent('1/7');
@@ -301,8 +301,8 @@ describe('PDF', () => {
     expect(key(/^PDF/)).toHaveTextContent(/^PDF$/);
     expect(within(tape()).getByText('7 FastAPI')).toBeInTheDocument();
     expect(within(tape()).getByText('заново')).toBeInTheDocument();
-    const open = within(tape()).getByRole('link', { name: 'Открыть resume.pdf' });
-    expect(open).toHaveAttribute('href', `${window.location.origin}/api/resume/files/3/ru.pdf`);
+    const open = within(tape()).getByRole('link', { name: 'Открыть cv.pdf' });
+    expect(open).toHaveAttribute('href', `${window.location.origin}/api/cv/files/3/ru.pdf`);
     expect(open).toHaveAttribute('target', '_blank');
   });
 
@@ -316,7 +316,7 @@ describe('PDF', () => {
             key: step,
             at: '2026-12-23T10:00:00Z',
           })),
-          url: '/api/resume/files/3/ru.pdf',
+          url: '/api/cv/files/3/ru.pdf',
         }),
       ),
     );
@@ -366,9 +366,9 @@ describe('PDF', () => {
     renderScreen(<Till />, makeContent(), 'en');
     fireEvent.click(within(screen.getByRole('group', { name: 'Keys' })).getByText('PDF'));
     await flush();
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/resume/pdf?lang=en', expect.anything());
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/cv/pdf?lang=en', expect.anything());
     expect(screen.getByText('Request accepted')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open resume.pdf' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open cv.pdf' })).toBeInTheDocument();
   });
 });
 

@@ -62,7 +62,7 @@ test.describe('§5, §7: подписи ссылок на ленте', () => {
       const verb = lang === 'ru' ? 'Открыть' : 'Open';
       const pdfLink = tape(page).locator('[data-chunk="pdf"] a');
       const jsonLink = tape(page).locator('[data-chunk="json"] a');
-      await expect(pdfLink).toHaveText(`${verb} resume.pdf`);
+      await expect(pdfLink).toHaveText(`${verb} cv.pdf`);
       await expect(jsonLink).toHaveText(`${verb} JSON`);
       for (const link of [pdfLink, jsonLink]) {
         await expect(link).toHaveAttribute('target', '_blank');

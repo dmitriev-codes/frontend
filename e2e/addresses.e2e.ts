@@ -35,12 +35,12 @@ test.describe('§12 п.8: старые адреса', () => {
     await expect(places.last()).toContainText(company(1));
   });
 
-  test('/resume — «Обо мне» и «Навыки» выходят из щели, сборка не запускается', async ({
+  test('/cv — «Обо мне» и «Навыки» выходят из щели, сборка не запускается', async ({
     page,
     api,
   }) => {
     await watchPaper(page);
-    await open(page, '/resume');
+    await open(page, '/cv');
     await expect.poll(() => chunkKinds(page)).toEqual(['receipt', 'about', 'skills']);
     await settled(page);
     await expectFed(page, tape(page).locator('[data-chunk="skills"]'));

@@ -66,7 +66,7 @@ function Links() {
   const { apiUrl } = getAppConfig();
   return (
     <nav className="app-links links" aria-label={t('links.label')}>
-      <a className="link" href={`${apiUrl}/resume.pdf?lang=${lang}`} target="_blank" rel="noopener">
+      <a className="link" href={`${apiUrl}/cv.pdf?lang=${lang}`} target="_blank" rel="noopener">
         {t('links.resume')}
       </a>
       {links.map((link) => (
