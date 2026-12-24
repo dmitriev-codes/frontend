@@ -9,6 +9,7 @@ import { Kassa } from '../shell/Kassa';
 import { Key, Keys } from '../shell/parts';
 import { WithContent } from '../shell/Receipt';
 import { useRouter } from '../shell/routerContext';
+import { useSideways } from '../shell/sideways';
 import { Tape } from '../shell/Tape';
 import { Board } from './Board';
 import { ChunkPiece, ReceiptPiece, RefusalPiece } from './chunks';
@@ -94,11 +95,20 @@ export function Till() {
     </Key>
   ) : null;
 
+  const sideways = useSideways();
+
   return (
     <Kassa
       onFed={done}
       feed={feed}
-      board={<Board key={published?.lang} lines={published?.content.board ?? []} tear={tearKey} />}
+      tear={sideways ? tearKey : null}
+      board={
+        <Board
+          key={published?.lang}
+          lines={published?.content.board ?? []}
+          tear={sideways ? null : tearKey}
+        />
+      }
       controls={
         <Keys label={t('keys.label')}>
           <Key note={jobs ? `${place}/${jobs}` : undefined} onClick={experience}>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { fileHref, resumeJsonHref, type Build, type StepKey } from '../api/pdf';
 import type { Content, Job, Published, Skill } from '../api/types';
 import { getAppConfig } from '../config';
@@ -248,13 +248,25 @@ function absolute(href: string): string {
   return new URL(href, siteUrl || window.location.origin).href;
 }
 
+/** Адрес с местами переноса после «/» и перед «?», «&»: на узкой бумаге он переносится по частям. */
+function Breakable({ text }: { readonly text: string }) {
+  return text.split(/(?<=\/)|(?=[?&])/).map((part, index) => (
+    <Fragment key={index}>
+      {index ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
+}
+
 function JsonPiece() {
   const { t, lang } = useI18n();
   const href = absolute(resumeJsonHref(getAppConfig().apiUrl, lang));
   return (
     <Piece chunk="json">
       <Row kind="title" left={t('resume.json')} />
-      <Text>{`curl ${href}`}</Text>
+      <Text>
+        curl <Breakable text={href} />
+      </Text>
       <Rule />
       <a className="tape-link" href={href} target="_blank" rel="noopener">
         {t('json.open')}
