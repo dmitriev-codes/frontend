@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { ContentContext } from '../../api/content';
-import type { Content, Job, Lang } from '../../api/types';
-import { LANG_STORAGE_KEY } from '../../shell/i18n';
-import { LangProvider } from '../../shell/LangProvider';
-import { Router } from '../../shell/Router';
+import { ContentContext } from '../api/content';
+import type { Content, Job, Lang } from '../api/types';
+import { LANG_STORAGE_KEY } from '../shell/i18n';
+import { LangProvider } from '../shell/LangProvider';
+import { Router } from '../shell/Router';
 
 /** Данные для тестов экранов: форма как у GET /content, тексты условные. */
 export function makeJob(id: number, overrides: Partial<Job> = {}): Job {

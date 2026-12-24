@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 
-// jsdom не умеет прокрутку; переход между разделами вызывает window.scrollTo
+// jsdom не умеет прокрутку; лента идёт к началу напечатанного куска
 window.scrollTo = () => {};
+Element.prototype.scrollIntoView = () => {};
 
 // Node 25 подменяет localStorage jsdom своим, без файла хранилища он не работает
 if (typeof window.localStorage?.setItem !== 'function') {

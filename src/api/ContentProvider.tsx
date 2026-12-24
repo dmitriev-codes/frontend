@@ -15,7 +15,8 @@ export function ContentProvider({ apiUrl, lang, children }: Props) {
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: 'loading' });
+    // при смене языка лента не сбрасывается: прежние данные стоят, пока не пришли новые
+    setState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }));
     fetchContent(apiUrl, lang, controller.signal).then(
       (published) => setState(published ? { status: 'ready', published } : { status: 'empty' }),
       (error: unknown) => {

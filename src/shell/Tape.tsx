@@ -6,23 +6,12 @@ function cx(...names: (string | false | null | undefined)[]): string {
 
 /**
  * Лента чека, как на макетах screens: оторванный край сверху, бумага уходит в щель.
- * feed — сдвиг всей ленты, когда пришёл новый кусок; end — чек оторван снизу: через сколько мс
- * показать нижний край (когда допечатан последний кусок).
  */
-export function Tape({
-  children,
-  feed,
-  end,
-}: {
-  readonly children: ReactNode;
-  readonly feed?: boolean;
-  readonly end?: number;
-}) {
+export function Tape({ children }: { readonly children: ReactNode }) {
   return (
-    <div className={cx('tape', feed && 'feed')}>
+    <div className="tape">
       <div className="teeth" />
       <div className="tape-paper">{children}</div>
-      {end ? <div className="teeth down" style={{ animationDelay: `${end}ms` }} /> : null}
     </div>
   );
 }
@@ -36,18 +25,22 @@ export function Piece({
   head,
   step,
   id,
+  chunk,
   delay,
 }: {
   readonly children: ReactNode;
   readonly head?: boolean;
   readonly step?: boolean;
   readonly id?: string;
+  /** Чей это кусок ленты: data-chunk для прокрутки и тестов. */
+  readonly chunk?: string;
   readonly delay?: number;
 }) {
   return (
     <section
       className={cx('piece', head && 'head', step && 'step')}
       id={id}
+      data-chunk={chunk}
       style={delay ? { animationDelay: `${delay}ms` } : undefined}
     >
       <div>{children}</div>

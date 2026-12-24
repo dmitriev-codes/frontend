@@ -52,6 +52,20 @@ describe('App', () => {
     expect(document.title).toBe('Test Person');
   });
 
+  it('keeps the printed tape when the language changes', async () => {
+    mockContent();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Тест Тестов' });
+    fireEvent.click(screen.getByRole('button', { name: 'Навыки' }));
+    expect(await screen.findByText('Навыки', { selector: '.piece *' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }));
+
+    expect(await screen.findByRole('heading', { name: 'Test Person' })).toBeInTheDocument();
+    expect(screen.getByText('Skills', { selector: '.piece *' })).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-chunk]')).toHaveLength(2);
+  });
+
   it('names the tab after the person and the section', async () => {
     mockContent();
     window.history.replaceState(null, '', '/experience');
@@ -79,7 +93,8 @@ describe('App', () => {
     render(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Тест Тестов' })).toBeInTheDocument();
-    expect(screen.getAllByText('GET /missing').length).toBeGreaterThan(0);
+    expect(screen.getByText('GET /missing')).toBeInTheDocument();
+    expect(document.querySelector('[data-chunk]')).toHaveAttribute('data-chunk', 'refusal');
   });
 
   it('offers a retry when the api is unreachable', async () => {

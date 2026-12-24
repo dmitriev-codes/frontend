@@ -6,19 +6,9 @@ import { useContent } from '../api/content';
 import { getAppConfig } from '../config';
 import { useI18n, type MessageKey } from './i18n';
 import { LangProvider } from './LangProvider';
+import { Till } from '../till/Till';
 import { useRouter } from './routerContext';
 import { Router } from './Router';
-import { collectScreens, resolveScreen, type Screen } from './screens';
-
-const screens = collectScreens(
-  import.meta.glob<{ screen?: Screen }>('../screens/*/index.ts', { eager: true }),
-);
-
-function CurrentScreen() {
-  const { path } = useRouter();
-  const Component = resolveScreen(screens, path)?.component;
-  return Component ? <Component /> : null;
-}
 
 const SECTION_TITLES: Readonly<Record<string, MessageKey>> = {
   '/experience': 'exp.title',
@@ -46,7 +36,7 @@ function WithLang() {
   return (
     <ContentProvider apiUrl={apiUrl} lang={lang}>
       <DocumentTitle />
-      <CurrentScreen />
+      <Till />
     </ContentProvider>
   );
 }
