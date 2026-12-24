@@ -48,6 +48,15 @@ function near(actual: number, expected: number, tolerance: number, what: string)
 
 const receipt = (page: Page) => page.locator('#receipt [data-chunk="receipt"]');
 
+/**
+ * Верх бумаги (зубчатый край) над исходным чеком: верх ленты .tape (контракт с фронтендом А),
+ * исходный чек на ней первым.
+ */
+async function paperTop(page: Page): Promise<number> {
+  await expect(chunks(page).first()).toHaveAttribute('data-chunk', 'receipt');
+  return (await boxOf(page.locator('#receipt .tape'))).top;
+}
+
 async function printAll(page: Page, lang: Lang) {
   const before = await chunks(page).count();
   for (const name of ALL_KEYS) await phoneKey(page, lang, name).click();
@@ -206,7 +215,7 @@ for (const lang of LANGS) {
         expect(shown !== null, `табло ${shown ? 'показано' : 'скрыто'}: ${why}`).toBe(expected);
 
       // разд. 6 п.2: верх исходного чека под табло с отступом 12 px, табло открыто
-      const top = (await boxOf(receipt(page))).top;
+      const top = await paperTop(page);
       if (shown) {
         near(top, shown.bottom + 12, 4, 'верх исходного чека не под табло');
         expect(await boardCover(page), 'табло при входе закрыто бумагой').not.toContain(true);
@@ -254,7 +263,7 @@ for (const lang of LANGS) {
       const h = await mustRect(page, '[data-head]', 'шапка');
       const shown = await rect(page, '[data-board]');
       expect(shown !== null, 'табло показано не так, как при входе').toBe(entry !== null);
-      const top = (await boxOf(receipt(page))).top;
+      const top = await paperTop(page);
       if (shown) {
         near(top, shown.bottom + 12, 4, 'верх исходного чека не под табло');
         expect(await boardCover(page), 'табло закрыто бумагой').not.toContain(true);
