@@ -28,9 +28,7 @@ test.describe('§12 п.8: старые адреса', () => {
     const places = tape(page).locator('[data-chunk="experience"]');
     await expect(places).toHaveCount(1);
     await expect(places).toContainText(company(0));
-    const kinds = await chunkKinds(page);
-    expect(kinds[0]).toBe('receipt');
-    expect(kinds.filter((kind) => kind !== 'experience-title')).toEqual(['receipt', 'experience']);
+    await expect.poll(() => chunkKinds(page)).toEqual(['receipt', 'experience']);
     await expect(key(page, 'experience')).toHaveAccessibleName(/1\/4/);
     await expect.poll(() => startVisible(places)).toBe(true);
     await expect(page).toHaveTitle(`Опыт — ${NAME}`);

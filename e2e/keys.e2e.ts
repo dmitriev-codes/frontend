@@ -172,9 +172,9 @@ test.describe('§12 п.4–5: порядок и повторы', () => {
       await expect(places.last()).toContainText(company(job));
       await expect(experience).toHaveAccessibleName(new RegExp(`${job + 1}/4`));
     }
-    // строка «Опыт работы» со стажем стоит перед первым местом
-    const kinds = await chunkKinds(page);
-    expect(kinds.indexOf('experience-title')).toBe(kinds.indexOf('experience') - 1);
+    // строка «Опыт работы» со стажем стоит перед первым местом, в его куске
+    await expect(places.first()).toContainText('Опыт работы');
+    await expect(places.nth(1)).not.toContainText('Опыт работы');
   });
 });
 

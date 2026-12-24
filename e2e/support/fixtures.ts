@@ -133,15 +133,7 @@ export const test = base.extend<{ api: Api; watch: Watch }>({
 export { expect };
 
 export type ChunkKind =
-  | 'receipt'
-  | 'refusal'
-  | 'experience-title'
-  | 'experience'
-  | 'skills'
-  | 'about'
-  | 'pdf'
-  | 'json'
-  | 'contact';
+  'receipt' | 'refusal' | 'experience' | 'skills' | 'about' | 'pdf' | 'json' | 'contact';
 
 export const KEYS = {
   experience: /^Опыт/,
