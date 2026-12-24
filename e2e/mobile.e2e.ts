@@ -458,7 +458,8 @@ for (const lang of LANGS) {
       page,
     }) => {
       const { width } = size(page);
-      test.skip(width < 721 || width > 1023, 'только планшет');
+      // высота меньше 480 px — телефон на боку (разд. 7), у него своя шапка в одну строку
+      test.skip(width < 721 || width > 1023 || lying(page), 'только планшет');
       await openPhone(page, lang);
       for (const selector of ['[data-head]', '[data-feed]', '[data-panel]']) {
         const r = await mustRect(page, selector, selector);
