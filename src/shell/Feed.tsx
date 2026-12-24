@@ -105,13 +105,34 @@ export function Feed({
         board.current = found;
       }
       const next = placeBoard(node, found);
-      if (next === lead.current) return;
-      lead.current = next;
-      feeder.current?.relead();
+      if (next !== lead.current) {
+        lead.current = next;
+        feeder.current?.relead();
+      }
+      cover();
+    };
+    // где край бумаги по табло: --board-edge — от верха табло, px; --board-cover — доля закрытого
+    const cover = () => {
+      const shown = board.current;
+      if (!shown || !lead.current) return;
+      const edge = paper.current!.offsetTop - node.scrollTop;
+      shown.style.setProperty('--board-edge', `${Math.round(edge)}px`);
+      shown.style.setProperty(
+        '--board-fade',
+        `${Math.round(Math.min(36, Math.max(0, lead.current - edge)))}px`,
+      );
+      shown.style.setProperty(
+        '--board-cover',
+        Math.min(1, Math.max(0, (lead.current - edge) / shown.offsetHeight)).toFixed(3),
+      );
     };
     placing.current = place;
     place();
     observer?.observe(node);
+    node.addEventListener('scroll', cover, { passive: true });
+    // вид табло под бумагой на голосование (tz-mobile §5 п.6, §8): ?board=1|2|3
+    const look = new URLSearchParams(window.location.search).get('board');
+    if (look) node.closest('.app')?.setAttribute('data-board-look', look);
     void document.fonts?.ready.then(place);
 
     const current = new Feeder(node, spacer.current!, paper.current!, {
@@ -125,6 +146,7 @@ export function Feed({
     current.scan();
     return () => {
       observer?.disconnect();
+      node.removeEventListener('scroll', cover);
       placing.current = null;
       current.destroy();
       feeder.current = null;
