@@ -344,17 +344,34 @@ export class Feeder {
       else this.after(style.tick, printing);
     };
 
+    // после отрыва бумага выходит по часам, а не по числу рывков: на медленной машине кадры
+    // реже, но выезд всё равно кончается за style.refeed, и без отдачи (весь отрыв ≤ 1,6 с)
+    const refeeding = (began: number, origin: number, duration: number) => {
+      const now = area.scrollTop;
+      const share = duration > 0 ? (performance.now() - began) / duration : 1;
+      const goal = origin + (end - origin) * Math.min(1, share);
+      // отстали — догоняем, но за кадр не дальше шага протяжки: строка выходит по частям
+      if (goal > now) this.scrollTo(Math.min(end, goal, now + style.pullLine));
+      const stuck = share >= 1 && area.scrollTop <= now + 0.5;
+      if (area.scrollTop >= end - 1 || stuck) {
+        this.done();
+        return;
+      }
+      this.after(0, () => refeeding(began, origin, duration));
+    };
+
     // рывок не длиннее строки: строка всегда выходит из щели по частям
-    const jerk = () =>
-      fresh ? style.line : Math.max(1, style.line * (1 - Math.random() * style.jitter));
+    const jerk = () => Math.max(1, style.line * (1 - Math.random() * style.jitter));
     let jerks = 0;
     let tick = style.tick;
-    // после отрыва тот же ритм рывков, но без пауз и с шагом, чтобы уложиться в style.refeed
-    if (fresh) {
-      const jerksLeft = Math.max(1, (end - Math.max(start, area.scrollTop)) / style.line);
-      tick = Math.min(style.tick, style.refeed / jerksLeft);
-    }
     const printing = () => {
+      if (fresh) {
+        // обычным ритмом, но не дольше style.refeed
+        const origin = area.scrollTop;
+        const duration = Math.min(style.refeed, ((end - origin) / style.line) * style.tick);
+        refeeding(performance.now(), origin, duration);
+        return;
+      }
       const now = area.scrollTop;
       if (now < end - 1) this.scrollTo(Math.min(end, now + jerk()));
       // дошли или дальше некуда (под zoom прокрутка округляется до пикселя экрана)
@@ -363,16 +380,15 @@ export class Feeder {
         return;
       }
       jerks += 1;
-      if (!fresh) tick = Math.max(style.fastest, tick * style.accel);
+      tick = Math.max(style.fastest, tick * style.accel);
       const rest =
-        !fresh && jerks % style.burst === 0
-          ? wobble((style.pause * tick) / style.tick, style.jitter)
-          : 0;
+        jerks % style.burst === 0 ? wobble((style.pause * tick) / style.tick, style.jitter) : 0;
       this.after(wobble(tick, style.jitter) + rest, printing);
     };
 
     if (pullSteps) pulling();
     else if (end > area.scrollTop) printing();
+    else if (fresh) this.done();
     else this.timer = window.setTimeout(() => this.recoil(), style.tick);
   }
 
