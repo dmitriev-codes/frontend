@@ -14,6 +14,7 @@ import { Board } from './Board';
 import { ChunkPiece, ReceiptPiece, RefusalPiece } from './chunks';
 import { usePrinter, type Chunk, type NewChunk } from './printer';
 import { entryFor } from './routes';
+import { useTear } from './Tear';
 import { usePdf, type PdfResult } from './usePdf';
 import './till.css';
 
@@ -76,14 +77,15 @@ export function Till() {
     pdf.start();
   };
 
-  const tear = () => {
-    pdf.cancel();
-    tearTape();
-    stay.current.clear();
-    pressedAt.current.clear();
-    setPlace(0);
-    refeed();
-  };
+  const tearOff = useTear();
+  const tear = () =>
+    tearOff(() => {
+      pdf.cancel();
+      tearTape();
+      stay.current.clear();
+      pressedAt.current.clear();
+      setPlace(0);
+    }, refeed);
 
   const progress = pdf.progress;
   const tearKey = printed.length ? (
