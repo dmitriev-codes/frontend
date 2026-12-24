@@ -38,11 +38,9 @@ export function Till() {
   // когда тот долистает до конца (§3 п.7, п.8); кусок, которого ждали (PDF), — ещё и если
   // после его нажатия нажата другая клавиша
   const pressedAt = useRef(new Map<number, number>());
-  const lastPress = useRef(0);
   const press = useCallback((): number => {
     const id = nextId.current++;
-    lastPress.current = performance.now();
-    pressedAt.current.set(id, lastPress.current);
+    pressedAt.current.set(id, performance.now());
     return id;
   }, []);
   const stay = useRef(new Map<number, boolean>());
@@ -50,9 +48,7 @@ export function Till() {
     let decided = stay.current.get(chunk.id);
     if (decided === undefined) {
       const at = pressedAt.current.get(chunk.id) ?? 0;
-      decided =
-        (feed.current?.touchedSince(at) ?? false) ||
-        (chunk.kind === 'pdf' && lastPress.current > at);
+      decided = feed.current?.touchedSince(at) ?? false;
       stay.current.set(chunk.id, decided);
     }
     return decided;

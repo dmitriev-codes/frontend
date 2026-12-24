@@ -8,10 +8,10 @@ export const FEED_STYLES: Readonly<Record<'1' | '2' | '3', FeedStyle>> = {
   // 1. Чековый термопринтер: частые рывки на строку, блоками по 3–5 с короткой паузой,
   // длинный кусок разгоняется; в конце бумагу на 2 px затягивает назад
   '1': {
-    line: 22,
-    tick: 42,
-    accel: 0.97,
-    fastest: 24,
+    line: 20,
+    tick: 30,
+    accel: 0.93,
+    fastest: 12,
     jitter: 0.3,
     burst: 4,
     pause: 90,
@@ -21,19 +21,19 @@ export const FEED_STYLES: Readonly<Record<'1' | '2' | '3', FeedStyle>> = {
     pull: 300,
     pullTick: 16,
   },
-  // 2. Тяжёлый механизм: крупный рывок на строку с паузой после каждой, бумагу чуть ведёт
-  // вбок, щель вздрагивает на каждом рывке; отдача заметнее
+  // 2. Тяжёлый механизм: крупные рывки парами с паузой после каждой пары, бумагу чуть ведёт
+  // вбок, щель вздрагивает на каждом рывке
   '2': {
-    line: 30,
-    tick: 30,
-    accel: 0.95,
-    fastest: 20,
+    line: 22,
+    tick: 26,
+    accel: 0.92,
+    fastest: 10,
     jitter: 0.35,
-    burst: 1,
-    pause: 70,
+    burst: 2,
+    pause: 45,
     sway: 0.6,
-    recoil: 4,
-    settle: 90,
+    recoil: 2,
+    settle: 80,
     pull: 350,
     pullTick: 16,
   },
@@ -42,8 +42,8 @@ export const FEED_STYLES: Readonly<Record<'1' | '2' | '3', FeedStyle>> = {
   '3': {
     line: 7,
     tick: 22,
-    accel: 0.985,
-    fastest: 12,
+    accel: 0.97,
+    fastest: 10,
     jitter: 0.15,
     burst: 14,
     pause: 120,

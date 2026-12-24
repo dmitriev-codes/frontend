@@ -9,7 +9,7 @@
 
 /** Характер подачи: варианты отличаются только этим. */
 export interface FeedStyle {
-  /** Строка: на столько бумага сдвигается за один рывок, px. */
+  /** Самый длинный рывок, px: меньше самой низкой строки ленты. */
   readonly line: number;
   /** Между рывками, мс. */
   readonly tick: number;
@@ -22,7 +22,7 @@ export interface FeedStyle {
   readonly jitter: number;
   /** Рывков в блоке, после блока пауза. */
   readonly burst: number;
-  /** Пауза между блоками, мс. */
+  /** Пауза между блоками, мс; при разгоне короче вместе с рывками. */
   readonly pause: number;
   /** Отдача в конце подачи: бумагу чуть тянет назад в щель, px. */
   readonly recoil: number;
@@ -77,6 +77,10 @@ export class Feeder {
   private idleTimer = 0;
   /** Когда человек последний раз сам листал ленту. */
   private touched = Number.NEGATIVE_INFINITY;
+  /** Когда человек последний раз крутил колесо, касался ленты или жал клавиши прокрутки. */
+  private reached = Number.NEGATIVE_INFINITY;
+  /** Где подача сама поставила бумагу: прокрутка в другое место — рука. */
+  private wrote = 0;
   private settleTimer = 0;
   private readonly cleanup: (() => void)[] = [];
 
@@ -87,17 +91,24 @@ export class Feeder {
     this.options = options;
     this.reset();
 
-    const hand = () => this.hand();
-    const keys = (event: KeyboardEvent) => {
-      if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(event.key)) hand();
+    // само колесо ещё не рука: рукой считается только прокрутка, которая сдвинула бумагу
+    const reach = () => {
+      this.reached = performance.now();
     };
-    area.addEventListener('wheel', hand, { passive: true });
-    area.addEventListener('touchstart', hand, { passive: true });
+    const keys = (event: KeyboardEvent) => {
+      if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(event.key)) reach();
+    };
+    area.addEventListener('wheel', reach, { passive: true });
+    area.addEventListener('touchstart', reach, { passive: true });
+    area.addEventListener('touchmove', reach, { passive: true });
+    area.addEventListener('pointerdown', reach, { passive: true });
     area.addEventListener('keydown', keys);
     area.addEventListener('scroll', this.onScroll, { passive: true });
     this.cleanup.push(() => {
-      area.removeEventListener('wheel', hand);
-      area.removeEventListener('touchstart', hand);
+      area.removeEventListener('wheel', reach);
+      area.removeEventListener('touchstart', reach);
+      area.removeEventListener('touchmove', reach);
+      area.removeEventListener('pointerdown', reach);
       area.removeEventListener('keydown', keys);
       area.removeEventListener('scroll', this.onScroll);
     });
@@ -107,7 +118,7 @@ export class Feeder {
       if (area.contains(event.target as Node) || event.ctrlKey) return;
       const root = document.scrollingElement;
       if (root && root.scrollHeight > root.clientHeight) return;
-      hand();
+      reach();
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? area.clientHeight : 1;
       area.scrollTop += event.deltaY * unit;
     };
@@ -123,7 +134,7 @@ export class Feeder {
         const released = area.scrollTop + height - this.spacerHeight;
         height = next;
         this.setSpacer(Math.max(0, next - released));
-        area.scrollTop = released + this.spacerHeight - next;
+        this.scrollTo(released + this.spacerHeight - next);
       });
       observer.observe(area);
       this.cleanup.push(() => observer.disconnect());
@@ -147,7 +158,7 @@ export class Feeder {
     this.stop();
     this.queue.length = 0;
     this.setSpacer(this.area.clientHeight);
-    this.area.scrollTop = 0;
+    this.scrollTo(0);
   }
 
   /** Найти куски, которых ещё не было, и поставить их в очередь подачи. */
@@ -175,6 +186,11 @@ export class Feeder {
     return this.spacer.offsetHeight;
   }
 
+  private scrollTo(top: number) {
+    this.area.scrollTop = top;
+    this.wrote = this.area.scrollTop;
+  }
+
   private setSpacer(height: number) {
     this.spacer.style.height = `${Math.round(height)}px`;
   }
@@ -188,10 +204,13 @@ export class Feeder {
     if (Math.abs(delta) < 1) return;
     const top = area.scrollTop - delta;
     this.setSpacer(spacer);
-    area.scrollTop = top;
+    this.scrollTo(top);
   }
 
   private onScroll = () => {
+    const moved = Math.abs(this.area.scrollTop - this.wrote) >= 1;
+    this.wrote = this.area.scrollTop;
+    if (moved && performance.now() - this.reached < 1000) this.hand();
     if (this.running) return;
     window.clearTimeout(this.settleTimer);
     this.settleTimer = window.setTimeout(() => this.normalize(), 120);
@@ -272,7 +291,7 @@ export class Feeder {
     const { start, end } = this.target(piece);
 
     if (options.still) {
-      area.scrollTop = Math.max(area.scrollTop, end);
+      this.scrollTo(Math.max(area.scrollTop, end));
       this.done();
       return;
     }
@@ -280,23 +299,28 @@ export class Feeder {
     // протяжка: остаток прошлых кусков быстро выходит, пока новый кусок не встанет у щели
     const from = area.scrollTop;
     const pull = Math.max(0, start - from);
-    const pullSteps = pull > 0 ? Math.max(1, Math.floor(style.pull / style.pullTick)) : 0;
+    // короткий остаток вытягивается за пару шагов, длинный — не дольше style.pull
+    const pullSteps =
+      pull > 0
+        ? Math.max(1, Math.min(Math.floor(style.pull / style.pullTick), Math.ceil(pull / 40)))
+        : 0;
     let step = 0;
 
     const pulling = () => {
       step += 1;
       const t = step / pullSteps;
-      area.scrollTop = from + pull * (1 - (1 - t) * (1 - t));
+      this.scrollTo(from + pull * (1 - (1 - t) * (1 - t)));
       if (step < pullSteps) this.timer = window.setTimeout(pulling, style.pullTick);
       else printing();
     };
 
+    // рывок не длиннее строки: строка всегда выходит из щели по частям
+    const jerk = () => Math.max(1, style.line * (1 - Math.random() * style.jitter));
     let jerks = 0;
     let tick = style.tick;
     const printing = () => {
       const now = area.scrollTop;
-      if (now < end - 1)
-        area.scrollTop = Math.min(end, now + Math.max(1, wobble(style.line, style.jitter)));
+      if (now < end - 1) this.scrollTo(Math.min(end, now + jerk()));
       // дошли или дальше некуда (под zoom прокрутка округляется до пикселя экрана)
       if (area.scrollTop <= now + 0.5) {
         this.paper.style.transform = '';
@@ -309,7 +333,8 @@ export class Feeder {
       }
       jerks += 1;
       tick = Math.max(style.fastest, tick * style.accel);
-      const rest = jerks % style.burst === 0 ? wobble(style.pause, style.jitter) : 0;
+      const rest =
+        jerks % style.burst === 0 ? wobble((style.pause * tick) / style.tick, style.jitter) : 0;
       this.timer = window.setTimeout(printing, wobble(tick, style.jitter) + rest);
     };
 

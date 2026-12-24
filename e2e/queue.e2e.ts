@@ -92,9 +92,9 @@ test.describe('§12 п.2 и п.6: сборка PDF заново (ответ се
     await expect.poll(() => startVisible(piece)).toBe(true);
   });
 
-  test('после нажатия другой клавиши готовый кусок PDF не двигает ленту', async ({ page, api }) => {
+  // tz-print §3.8: нажатие другой клавиши не «читает», кусок PDF выходит из щели как обычно
+  test('после нажатия другой клавиши готовый кусок PDF выходит из щели', async ({ page, api }) => {
     await open(page);
-    // лента длиннее окна: короткий чек стоит на щели внизу и растёт вверх при любом новом куске
     for (let i = 0; i < 4; i += 1) await key(page, 'experience').click();
     await expect(tape(page).locator('[data-chunk="experience"]')).toHaveCount(4);
     await page.waitForTimeout(1500);
@@ -103,14 +103,11 @@ test.describe('§12 п.2 и п.6: сборка PDF заново (ответ се
     await key(page, 'about').click();
     const about = tape(page).locator('[data-chunk="about"]');
     await expect.poll(() => startVisible(about)).toBe(true);
-    await page.waitForTimeout(800);
-    const before = await about.evaluate((el) => el.getBoundingClientRect().top);
 
     api.finish();
-    await expect(tape(page).locator('[data-chunk="pdf"]')).toHaveCount(1);
-    await page.waitForTimeout(800);
-    const after = await about.evaluate((el) => el.getBoundingClientRect().top);
-    expect(Math.abs(after - before), 'лента сдвинулась к куску PDF').toBeLessThan(2);
+    const piece = tape(page).locator('[data-chunk="pdf"]');
+    await expect(piece).toHaveCount(1);
+    await expect.poll(() => startVisible(piece)).toBe(true);
   });
 
   test('после прокрутки ленты готовый кусок PDF не двигает ленту', async ({ page, api }) => {
