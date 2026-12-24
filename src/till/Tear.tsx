@@ -84,7 +84,7 @@ function fly(cut: () => void, refeed: () => void, done: () => void): Flight | nu
   const tooth = Number.parseFloat(styles.getPropertyValue('--tooth-width')) || box.width;
   const depth = Number.parseFloat(styles.getPropertyValue('--tooth-height')) || 0;
   const edge = document.createElement('div');
-  edge.className = rect.top < top ? 'tear-edge cut' : 'tear-edge';
+  edge.className = 'tear-edge';
   edge.style.clipPath = tornEdge(box.width, box.height, tooth, depth);
   const paper = copy(tape);
   paper.classList.add('tear-paper');

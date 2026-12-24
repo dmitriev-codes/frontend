@@ -30,11 +30,6 @@
   overflow: hidden;
 }
 
-/* бумага уходила за верх области ленты: край не режется по линейке, а теряется */
-.tear-edge.cut {
-  mask-image: linear-gradient(transparent, #000 48px);
-}
-
 .tear-layer .tape.tear-paper {
   position: absolute;
   left: 0;
