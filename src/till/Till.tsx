@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useContent } from '../api/content';
 import { totalSteps } from '../api/pdf';
 import type { Published } from '../api/types';
@@ -24,19 +24,6 @@ function printTime(): number {
   return Number.isFinite(seconds) ? seconds * 1000 : 800;
 }
 
-/** Положение прокрутки в момент нажатия: если к готовности куска оно другое, человек читает сам. */
-interface Follow {
-  readonly id: number;
-  /** Прокрутка в момент нажатия; NaN у кусков, напечатанных при входе по адресу. */
-  readonly y: number;
-  /** Кусок, которого пришлось ждать (PDF): к нему идём, только если человек ничего не делал (§3 п.8). */
-  readonly waited: boolean;
-}
-
-function scrollToChunk(id: number) {
-  document.getElementById(`chunk-${id}`)?.scrollIntoView({ block: 'start' });
-}
-
 /**
  * Один экран: табло, клавиатура и ссылки слева, лента справа.
  * Клавиша печатает свой кусок в конец ленты; готовые куски идут через один принтер по очереди.
@@ -50,18 +37,11 @@ export function Till() {
   const { printed, add, tear: tearTape } = usePrinter(entry.chunks, printMs);
   const [place, setPlace] = useState(entry.place);
   const nextId = useRef(entry.chunks.length + 1);
-  const follow = useRef<Follow | null>(
-    entry.focus === null ? null : { id: entry.focus, y: Number.NaN, waited: false },
-  );
 
   const published: Published | null = state.status === 'ready' ? state.published : null;
   const jobs = published?.content.jobs.length ?? 0;
 
-  const press = useCallback((waited = false): number => {
-    const id = nextId.current++;
-    follow.current = { id, y: window.scrollY, waited };
-    return id;
-  }, []);
+  const press = useCallback((): number => nextId.current++, []);
 
   const pdfId = useRef(0);
   const onPdf = useCallback(
@@ -69,25 +49,6 @@ export function Till() {
     [add],
   );
   const pdf = usePdf(getAppConfig().apiUrl, lang, onPdf);
-
-  // напечатан кусок последнего нажатия: лента идёт к его началу (§3 п.5);
-  // ждущий кусок — только если после нажатия человек ничего не нажимал и не прокручивал (§3 п.8)
-  const last = printed.at(-1);
-  useEffect(() => {
-    const target = follow.current;
-    if (!last || !target || target.id !== last.id || Number.isNaN(target.y)) return;
-    if (!target.waited || Math.abs(window.scrollY - target.y) < 2) scrollToChunk(last.id);
-    follow.current = null;
-  }, [last]);
-
-  // вход по /experience, /resume, /contact: лента стоит на начале куска, когда он появился
-  const ready = published !== null;
-  useEffect(() => {
-    const target = follow.current;
-    if (!ready || !target || !Number.isNaN(target.y)) return;
-    scrollToChunk(target.id);
-    follow.current = null;
-  }, [ready]);
 
   const print = (chunk: NewChunk) => add({ ...chunk, id: press() });
 
@@ -100,7 +61,7 @@ export function Till() {
 
   const buildPdf = () => {
     if (pdf.running) return;
-    pdfId.current = press(true);
+    pdfId.current = press();
     pdf.start();
   };
 
@@ -108,7 +69,6 @@ export function Till() {
     pdf.cancel();
     tearTape();
     setPlace(0);
-    follow.current = null;
   };
 
   const progress = pdf.progress;

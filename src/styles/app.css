@@ -137,23 +137,13 @@ body {
   margin: 0;
 }
 
-/* печать рывками без прыжков: место под кусок занято сразу, бумага с текстом открывается сверху вниз */
+/* печать рывками без прыжков: место под кусок занято сразу */
 .app .tape-paper {
   background: none;
 }
 
 .app .piece {
   background: var(--paper);
-  animation-name: reveal;
-}
-
-@keyframes reveal {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
 }
 
 .tape-button {
