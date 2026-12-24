@@ -13,7 +13,26 @@ interface DisplayStep {
 export interface Tokens {
   readonly fields: readonly { readonly name: string }[];
   readonly display: Readonly<Record<'home' | 'experience', readonly DisplayStep[]>>;
-  readonly timing: { readonly rotate: number; readonly tear: number; readonly pdfStep: number };
+  readonly timing: Readonly<
+    Record<
+      | 'rotate'
+      | 'tear'
+      | 'pdfStep'
+      | 'feedTick'
+      | 'feedFastest'
+      | 'feedPause'
+      | 'feedSettle'
+      | 'feedPull'
+      | 'feedPullTick'
+      | 'feedRefeed'
+      | 'tearPull'
+      | 'tearRip'
+      | 'tearFall'
+      | 'tearScrap'
+      | 'tearFrame',
+      number
+    >
+  >;
 }
 
 export const tokens: Tokens = tokensJson;

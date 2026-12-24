@@ -6,25 +6,28 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { tokens } from '../design';
 import { Feeder, type FeedStyle } from './feeder';
 
 /**
  * Чековый термопринтер (выбран голосованием, docs/adr/0008): рывки короче строки блоками по 4
  * с короткой паузой, длинный кусок разгоняется, в конце бумагу на 2 px затягивает назад.
+ * Длительности — design/tokens/tokens.json (timing.feed*).
  */
+const { timing } = tokens;
 const STYLE: FeedStyle = {
   line: 20,
-  tick: 30,
+  tick: timing.feedTick,
   accel: 0.93,
-  fastest: 12,
+  fastest: timing.feedFastest,
   jitter: 0.3,
   burst: 4,
-  pause: 90,
+  pause: timing.feedPause,
   recoil: 2,
-  settle: 70,
-  pull: 300,
-  pullTick: 16,
-  refeed: 700,
+  settle: timing.feedSettle,
+  pull: timing.feedPull,
+  pullTick: timing.feedPullTick,
+  refeed: timing.feedRefeed,
 };
 
 /** Что Till спрашивает у подачи. */
