@@ -1,4 +1,4 @@
-import type { Contact, Content } from '../../api/types';
+import type { Contact, Content } from '../api/types';
 
 export function telegramOf(content: Content): Contact | undefined {
   return content.contacts.find((contact) => contact.kind === 'telegram');

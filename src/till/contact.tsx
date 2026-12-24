@@ -1,8 +1,8 @@
 import { toString as qrSvg } from 'qrcode';
 import { useEffect, useState } from 'react';
-import type { Contact } from '../../api/types';
-import { useI18n } from '../../shell/i18n';
-import { Row } from '../../shell/Tape';
+import type { Contact } from '../api/types';
+import { useI18n } from '../shell/i18n';
+import { Row } from '../shell/Tape';
 import { contactHref } from './contacts';
 
 /** QR-код ссылки, рисуется на месте из адреса контакта, без картинки в сборке. */
@@ -34,7 +34,7 @@ export function TelegramContact({ telegram }: { readonly telegram: Contact }) {
   return (
     <div className="contact">
       <Qr url={href} alt={`${t('contact.qr')} ${href.replace(/^https?:\/\//, '')}`} />
-      <a href={href} rel="me noopener">
+      <a href={href} target="_blank" rel="me noopener">
         {telegram.value}
       </a>
     </div>

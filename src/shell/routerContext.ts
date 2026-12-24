@@ -3,7 +3,6 @@ import { createContext, useContext } from 'react';
 export interface RouterValue {
   /** Путь без завершающего «/» (кроме корня). */
   readonly path: string;
-  readonly navigate: (to: string) => void;
 }
 
 export const RouterContext = createContext<RouterValue | null>(null);

@@ -28,6 +28,11 @@ export interface Build {
   readonly error: string | null;
 }
 
+/** Шагов всего: из кэша три, сборка заново семь. */
+export function totalSteps(build: Build): number {
+  return build.cached ? 3 : 7;
+}
+
 export class PdfError extends Error {
   constructor(
     readonly status: number | null,

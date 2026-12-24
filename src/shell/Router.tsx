@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { normalizePath, RouterContext } from './routerContext';
 
-/** Маршруты на History API: у каждого раздела свой адрес, прямые ссылки отдаёт nginx (try_files → index.html). */
+/** Адрес входа: экран один, нажатия клавиш адрес не меняют; nginx отдаёт index.html только на известные адреса. */
 export function Router({ children }: { readonly children: ReactNode }) {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
 
@@ -11,19 +11,6 @@ export function Router({ children }: { readonly children: ReactNode }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const navigate = useCallback((to: string) => {
-    const next = normalizePath(to);
-    if (next !== normalizePath(window.location.pathname)) {
-      window.history.pushState(null, '', next);
-    }
-    setPath(next);
-    window.scrollTo(0, 0);
-    // фокус не теряется на body: следующий Tab идёт по новому экрану
-    window.requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true }),
-    );
-  }, []);
-
-  const value = useMemo(() => ({ path, navigate }), [path, navigate]);
+  const value = useMemo(() => ({ path }), [path]);
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
 }
