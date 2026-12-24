@@ -69,8 +69,8 @@ export class Api {
       version: 7,
       lang,
       steps: keys.map((key) => ({ key, at: '2026-12-24T10:00:00Z' })),
-      url: done ? `/api/resume/files/7/${lang}.pdf` : null,
-      filename: done ? `resume-${lang}.pdf` : null,
+      url: done ? `/api/cv/files/7/${lang}.pdf` : null,
+      filename: done ? `cv-${lang}.pdf` : null,
       error: null,
     };
   }
@@ -86,23 +86,23 @@ export class Api {
       if (path === '/content') {
         return route.fulfill({ json: content(lang === 'en' ? 'en' : 'ru', this.long) });
       }
-      if (path === '/resume/pdf' && request.method() === 'POST') {
+      if (path === '/cv/pdf' && request.method() === 'POST') {
         this.posts += 1;
         this.jobs += 1;
         if (this.mode === 'build') this.open = 1;
         return route.fulfill({ json: this.build(`job-${this.jobs}`, lang) });
       }
-      const job = /^\/resume\/pdf\/(.+)$/.exec(path);
+      const job = /^\/cv\/pdf\/(.+)$/.exec(path);
       if (job?.[1]) {
         return route.fulfill({ json: this.build(decodeURIComponent(job[1]), lang) });
       }
-      if (path === '/resume.pdf' || path.startsWith('/resume/files/')) {
+      if (path === '/cv.pdf' || path.startsWith('/cv/files/')) {
         return route.fulfill({
           body: PDF_BYTES,
           headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline' },
         });
       }
-      if (path === '/resume.json') {
+      if (path === '/cv.json') {
         return route.fulfill({ json: content(lang === 'en' ? 'en' : 'ru').content });
       }
       return route.fulfill({ status: 404, json: { detail: 'not found' } });

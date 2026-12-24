@@ -23,7 +23,7 @@ Playwright (`@playwright/test`), только Chromium.
 
 ## Что не здесь
 
-§12 п.12 (`GET /resume.pdf` в backend) проверяется тестами backend, `tests/test_pdf_api.py`: `application/pdf` — `test_direct_pdf_builds_missing_file`; новая версия после публикации, старая не отдаётся — `test_direct_pdf_new_version_after_publish`; запрос сразу после публикации получает файл — `test_direct_pdf_right_after_publish`; нет телефона и даты рождения — `test_direct_pdf_has_no_personal_data`. §12 п.13 — существующие `npm test`, линтеры и проверка типов в той же задаче CI.
+§12 п.12 (`GET /cv.pdf` в backend) проверяется тестами backend, `tests/test_pdf_api.py`: `application/pdf` — `test_direct_pdf_builds_missing_file`; новая версия после публикации, старая не отдаётся — `test_direct_pdf_new_version_after_publish`; запрос сразу после публикации получает файл — `test_direct_pdf_right_after_publish`; нет телефона и даты рождения — `test_direct_pdf_has_no_personal_data`. §12 п.13 — существующие `npm test`, линтеры и проверка типов в той же задаче CI.
 
 ## Запуск
 

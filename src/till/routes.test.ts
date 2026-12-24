@@ -13,7 +13,7 @@ describe('entryFor', () => {
       focus: 1,
       place: 1,
     });
-    const resume = entryFor('/resume');
+    const resume = entryFor('/cv');
     expect(resume.chunks.map((chunk) => chunk.kind)).toEqual(['about', 'skills']);
     expect(resume.focus).toBe(resume.chunks[0]?.id);
     expect(entryFor('/contact').chunks.map((chunk) => chunk.kind)).toEqual(['contact']);
@@ -21,7 +21,7 @@ describe('entryFor', () => {
 
   it('любой другой адрес — чек «отказ» без кусков', () => {
     expect(entryFor('/nowhere')).toEqual({ base: 'refusal', chunks: [], focus: null, place: 0 });
-    expect(entryFor('/resume/pdf').base).toBe('refusal');
+    expect(entryFor('/cv/pdf').base).toBe('refusal');
   });
 });
 

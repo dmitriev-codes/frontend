@@ -86,11 +86,11 @@ test.describe('§12 п.11: ссылка «Резюме»', () => {
       }
       const link = page.locator('nav.app-links a').first();
       await expect(link).toHaveAttribute('target', '_blank');
-      await expect(link).toHaveAttribute('href', new RegExp(`/resume\\.pdf\\?lang=${lang}$`));
+      await expect(link).toHaveAttribute('href', new RegExp(`/cv\\.pdf\\?lang=${lang}$`));
       const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
       // headless Chromium не показывает PDF во вкладке, адрес вкладки не проверить:
       // проверяется, что вкладка запросила файл (подменённый API отвечает application/pdf)
-      await expect.poll(() => api.requests).toContain(`GET /resume.pdf?lang=${lang}`);
+      await expect.poll(() => api.requests).toContain(`GET /cv.pdf?lang=${lang}`);
       await popup.close();
     }
   });

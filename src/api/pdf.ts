@@ -15,7 +15,7 @@ export interface BuildStep {
   readonly at: string;
 }
 
-/** Ответ POST /resume/pdf и GET /resume/pdf/{job_id}. */
+/** Ответ POST /cv/pdf и GET /cv/pdf/{job_id}. */
 export interface Build {
   readonly job_id: string;
   readonly state: 'pending' | 'running' | 'done' | 'failed';
@@ -57,15 +57,15 @@ async function request(url: string, init: RequestInit): Promise<Build> {
 
 /** Ставит сборку; если файл уже в кэше, ответ сразу done с тремя шагами. */
 export function startPdf(apiUrl: string, lang: Lang, signal?: AbortSignal): Promise<Build> {
-  return request(`${apiUrl}/resume/pdf?lang=${lang}`, { method: 'POST', signal });
+  return request(`${apiUrl}/cv/pdf?lang=${lang}`, { method: 'POST', signal });
 }
 
 export function fetchPdf(apiUrl: string, jobId: string, signal?: AbortSignal): Promise<Build> {
-  return request(`${apiUrl}/resume/pdf/${encodeURIComponent(jobId)}`, { signal });
+  return request(`${apiUrl}/cv/pdf/${encodeURIComponent(jobId)}`, { signal });
 }
 
 /**
- * Ссылка на файл приходит путём от корня сайта API («/api/resume/files/…»).
+ * Ссылка на файл приходит путём от корня сайта API («/api/cv/files/…»).
  * Если API на другом адресе (VITE_API_URL с хостом), путь берётся от его origin.
  */
 export function fileHref(apiUrl: string, url: string, base = window.location.href): string {
@@ -73,5 +73,5 @@ export function fileHref(apiUrl: string, url: string, base = window.location.hre
 }
 
 export function resumeJsonHref(apiUrl: string, lang: Lang): string {
-  return `${apiUrl}/resume.json?lang=${lang}`;
+  return `${apiUrl}/cv.json?lang=${lang}`;
 }

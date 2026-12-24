@@ -23,7 +23,7 @@ export function entryFor(path: string): Entry {
         focus: 1,
         place: 1,
       };
-    case '/resume':
+    case '/cv':
       return {
         base: 'receipt',
         chunks: [

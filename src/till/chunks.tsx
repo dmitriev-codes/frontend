@@ -195,7 +195,7 @@ const STEP: Record<StepKey, { readonly service: string; readonly label: MessageK
 };
 
 /** Имя файла в итоге, как в макете; скачивается файл под именем из API. */
-const SHOWN_NAME = 'resume.pdf';
+const SHOWN_NAME = 'cv.pdf';
 
 function PdfPiece({
   build,
