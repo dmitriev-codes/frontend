@@ -47,6 +47,23 @@
     width: calc(100% - 2 * var(--phone-slot-over, 6px) + 8px);
   }
 
+  /* бумага темнеет только у самой прорези: последняя строка над щелью читается (Г4) */
+  .app-printer .slot::before {
+    height: var(--phone-slot-shade);
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.26), transparent);
+  }
+
+  /* панель — корпус принтера под щелью (губа щели шире на --phone-slot-over): строка под
+     «Оторвать чек» до первой печати — часть корпуса, а не дыра в фоне (§7.2: место занято всегда) */
+  .app-controls {
+    border-radius: 0 0 var(--phone-dock-radius) var(--phone-dock-radius);
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.2),
+      rgba(0, 0, 0, 0.1) var(--phone-strip)
+    );
+  }
+
   /* подпись и счётчик на клавише в одну строку */
   .app-controls .key,
   .app .key.app-tear {
@@ -183,8 +200,10 @@
     display: none;
   }
 
+  /* корпуса под щелью нет: строки под «Оторвать чек» нет, клавиши шире бумаги */
   .app-controls {
     padding: var(--dock-pad) 0 calc(var(--dock-pad) + env(safe-area-inset-bottom));
+    background: none;
   }
 
   .app-controls .keys {
