@@ -30,6 +30,8 @@ export interface FeedStyle {
   readonly pull: number;
   /** Шаг протяжки, мс. */
   readonly pullTick: number;
+  /** Самый длинный шаг протяжки, px: меньше самой низкой строки ленты. */
+  readonly pullLine: number;
   /** Исходный чек после отрыва выходит без пауз и не дольше, мс (§4: весь отрыв ≤ 1,6 с). */
   readonly refeed: number;
 }
@@ -47,6 +49,9 @@ export interface FeedOptions {
 const PIECE = '[data-chunk]';
 /** Кусок, который остаётся в принтере, пока его не вытянут прокруткой (§3 п.8). */
 const STAY = '[data-stay]';
+
+/** Кадр при 60 Гц, мс. */
+const FRAME = 1000 / 60;
 
 /** Верх элемента в координатах содержимого области (offsetTop не зависит от zoom). */
 function topIn(el: HTMLElement, root: HTMLElement): number {
@@ -73,6 +78,7 @@ export class Feeder {
   private readonly queue: HTMLElement[] = [];
   private sheet: Element | null = null;
   private timer = 0;
+  private frame = 0;
   private running = false;
   private idleTimer = 0;
   /** Когда человек последний раз сам листал ленту. */
@@ -230,8 +236,23 @@ export class Feeder {
     this.finish();
   }
 
+  /** Следующий шаг не раньше чем через ms и всегда в новом кадре: за кадр бумага сдвигается один раз. */
+  private after(ms: number, step: () => void) {
+    if (ms <= FRAME) {
+      this.frame = window.requestAnimationFrame(step);
+      return;
+    }
+    this.timer = window.setTimeout(
+      () => {
+        this.frame = window.requestAnimationFrame(step);
+      },
+      ms - FRAME / 2,
+    );
+  }
+
   private stop() {
     window.clearTimeout(this.timer);
+    window.cancelAnimationFrame(this.frame);
     this.paper.style.transform = '';
     if (this.running) {
       this.running = false;
@@ -294,8 +315,9 @@ export class Feeder {
     const { area, options } = this;
     const { style } = options;
     const { start, end } = this.target(piece);
+    // зубчатый край пустого листа и исходный чек после отрыва идут одним быстрым выездом
     const fresh = this.fresh;
-    this.fresh = false;
+    if (piece.matches(PIECE)) this.fresh = false;
 
     if (options.still) {
       this.scrollTo(Math.max(area.scrollTop, end));
@@ -306,31 +328,26 @@ export class Feeder {
     // протяжка: остаток прошлых кусков быстро выходит, пока новый кусок не встанет у щели
     const from = area.scrollTop;
     const pull = Math.max(0, start - from);
-    // короткий остаток вытягивается за пару шагов, длинный — не дольше style.pull
-    const pullSteps =
-      pull > 0
-        ? Math.max(1, Math.min(Math.floor(style.pull / style.pullTick), Math.ceil(pull / 40)))
-        : 0;
+    // ровными шагами короче строки, по шагу за кадр: строки остатка тоже выходят из щели по частям
+    const pullSteps = pull > 0 ? Math.ceil(pull / style.pullLine) : 0;
+    const pullTick = pullSteps ? Math.min(style.pullTick, style.pull / pullSteps) : 0;
     let step = 0;
 
     const pulling = () => {
       step += 1;
-      const t = step / pullSteps;
-      this.scrollTo(from + pull * (1 - (1 - t) * (1 - t)));
-      if (step < pullSteps) this.timer = window.setTimeout(pulling, style.pullTick);
-      else printing();
+      this.scrollTo(from + (pull * step) / pullSteps);
+      if (step < pullSteps) this.after(pullTick, pulling);
+      else this.after(style.tick, printing);
     };
 
     // рывок не длиннее строки: строка всегда выходит из щели по частям
-    const jerk = () => Math.max(1, style.line * (1 - Math.random() * style.jitter));
+    const jerk = () =>
+      fresh ? style.line : Math.max(1, style.line * (1 - Math.random() * style.jitter));
     let jerks = 0;
     let tick = style.tick;
     // после отрыва тот же ритм рывков, но без пауз и с шагом, чтобы уложиться в style.refeed
     if (fresh) {
-      const jerksLeft = Math.max(
-        1,
-        (end - Math.max(start, area.scrollTop)) / (style.line * (1 - style.jitter / 2)),
-      );
+      const jerksLeft = Math.max(1, (end - Math.max(start, area.scrollTop)) / style.line);
       tick = Math.min(style.tick, style.refeed / jerksLeft);
     }
     const printing = () => {
@@ -347,7 +364,7 @@ export class Feeder {
         !fresh && jerks % style.burst === 0
           ? wobble((style.pause * tick) / style.tick, style.jitter)
           : 0;
-      this.timer = window.setTimeout(printing, wobble(tick, style.jitter) + rest);
+      this.after(wobble(tick, style.jitter) + rest, printing);
     };
 
     if (pullSteps) pulling();

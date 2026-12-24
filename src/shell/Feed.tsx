@@ -16,7 +16,7 @@ import { Feeder, type FeedStyle } from './feeder';
  */
 const { timing } = tokens;
 const STYLE: FeedStyle = {
-  line: 20,
+  line: 14,
   tick: timing.feedTick,
   accel: 0.93,
   fastest: timing.feedFastest,
@@ -27,6 +27,7 @@ const STYLE: FeedStyle = {
   settle: timing.feedSettle,
   pull: timing.feedPull,
   pullTick: timing.feedPullTick,
+  pullLine: 24,
   refeed: timing.feedRefeed,
 };
 
