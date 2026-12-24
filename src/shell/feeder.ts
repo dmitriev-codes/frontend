@@ -7,7 +7,7 @@
  * распорка: пока бумаги меньше области, она держит чек на щели, а новый кусок — под ней.
  */
 
-/** Характер подачи: варианты отличаются только этим. */
+/** Характер подачи. */
 export interface FeedStyle {
   /** Самый длинный рывок, px: меньше самой низкой строки ленты. */
   readonly line: number;
@@ -16,8 +16,6 @@ export interface FeedStyle {
   /** Разгон длинного куска: каждый рывок короче прошлого в столько раз, но не короче fastest. */
   readonly accel: number;
   readonly fastest: number;
-  /** Бумагу на рывке ведёт вбок на ±sway px. */
-  readonly sway: number;
   /** Неровность рывков и пауз, 0..1. */
   readonly jitter: number;
   /** Рывков в блоке, после блока пауза. */
@@ -323,13 +321,8 @@ export class Feeder {
       if (now < end - 1) this.scrollTo(Math.min(end, now + jerk()));
       // дошли или дальше некуда (под zoom прокрутка округляется до пикселя экрана)
       if (area.scrollTop <= now + 0.5) {
-        this.paper.style.transform = '';
         this.recoil();
         return;
-      }
-      if (style.sway) {
-        const x = (Math.random() * 2 - 1) * style.sway;
-        this.paper.style.transform = `translateX(${x.toFixed(2)}px)`;
       }
       jerks += 1;
       tick = Math.max(style.fastest, tick * style.accel);

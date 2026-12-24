@@ -6,8 +6,25 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { Feeder } from './feeder';
-import { FEED_STYLES, feedVariant } from './feedStyles';
+import { Feeder, type FeedStyle } from './feeder';
+
+/**
+ * Чековый термопринтер (выбран голосованием, docs/adr/0008): рывки короче строки блоками по 4
+ * с короткой паузой, длинный кусок разгоняется, в конце бумагу на 2 px затягивает назад.
+ */
+const STYLE: FeedStyle = {
+  line: 20,
+  tick: 30,
+  accel: 0.93,
+  fastest: 12,
+  jitter: 0.3,
+  burst: 4,
+  pause: 90,
+  recoil: 2,
+  settle: 70,
+  pull: 300,
+  pullTick: 16,
+};
 
 /** Что Till спрашивает у подачи. */
 export interface FeedHandle {
@@ -43,10 +60,8 @@ export function Feed({
 
   useLayoutEffect(() => {
     const node = area.current!;
-    const variant = feedVariant();
-    document.documentElement.dataset.feedVariant = variant;
     const current = new Feeder(node, spacer.current!, paper.current!, {
-      style: FEED_STYLES[variant],
+      style: STYLE,
       still: still(),
       onFeeding: (feeding) => node.toggleAttribute('data-feeding', feeding),
       onIdle: () => idle.current?.(),

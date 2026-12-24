@@ -118,54 +118,45 @@ body {
   outline: none;
 }
 
+/* щель — прорезь в корпусе принтера: тёмная губа шире ленты со светлой кромкой сверху */
 .app-printer .slot {
   position: relative;
   z-index: 1;
   align-self: stretch;
   flex: none;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(to bottom, #4a4a4a, #2a2a2a 40%, #141414);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 6px rgba(0, 0, 0, 0.28);
 }
 
-/* у щели бумага уходит в тень принтера; губа щели — светлая кромка сверху (варианты: html[data-feed-variant]) */
+/* тень на бумаге у щели: бумага уходит в темноту принтера */
 .app-printer .slot::before {
   position: absolute;
   bottom: 100%;
   left: 50%;
   width: min(var(--tape-width), 100%);
-  height: var(--slot-shade, 10px);
+  height: 28px;
   transform: translateX(-50%);
-  background: linear-gradient(to top, rgba(0, 0, 0, var(--slot-shade-alpha, 0.12)), transparent);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.32), transparent);
   content: '';
   pointer-events: none;
 }
 
+/* прорезь: шире ленты на зазор, бумага входит в неё по верхнему краю губы, под ней светлая кромка */
 .app-printer .slot::after {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14);
+  top: 0;
+  left: 50%;
+  width: min(calc(var(--tape-width) + 12px), calc(100% - 16px));
+  height: 6px;
+  transform: translateX(-50%);
+  border-radius: 0 0 4px 4px;
+  background: #000;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
   content: '';
   pointer-events: none;
-}
-
-html[data-feed-variant='2'] .app-printer {
-  --slot-shade: 14px;
-  --slot-shade-alpha: 0.2;
-}
-
-/* вариант 2: губа щели вздрагивает, пока идёт бумага */
-html[data-feed-variant='2'] .app-printer:has([data-feeding]) .slot::after {
-  animation: slot-jolt 90ms steps(2) infinite;
-}
-
-@keyframes slot-jolt {
-  50% {
-    transform: translateY(1px);
-  }
-}
-
-html[data-feed-variant='3'] .app-printer {
-  --slot-shade: 28px;
-  --slot-shade-alpha: 0.32;
 }
 
 /* нижний край области — линия щели; полоса прокрутки не видна, бумага листается колесом и пальцем */
@@ -374,11 +365,5 @@ html[data-feed-variant='3'] .app-printer {
 
   .app-controls {
     max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-feed-variant] .app-printer .slot::after {
-    animation: none;
   }
 }
