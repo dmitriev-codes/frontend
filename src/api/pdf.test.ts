@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileHref, resumeJsonHref } from './pdf';
+import { fileHref, cvJsonHref } from './pdf';
 
 describe('fileHref', () => {
   it('путь от корня сайта, когда API на том же адресе', () => {
@@ -15,6 +15,6 @@ describe('fileHref', () => {
   });
 });
 
-it('resumeJsonHref', () => {
-  expect(resumeJsonHref('/api', 'ru')).toBe('/api/cv.json?lang=ru');
+it('cvJsonHref', () => {
+  expect(cvJsonHref('/api', 'ru')).toBe('/api/cv.json?lang=ru');
 });

@@ -15,7 +15,7 @@ export function publishedFixture(lang: Lang = 'ru'): Published {
         nickname: 'tester',
         location: en ? 'Testville' : 'Тестоград',
         about: en ? 'About' : 'О себе',
-        resume_updated_at: '2026-12-01T10:00:00Z',
+        cv_updated_at: '2026-12-01T10:00:00Z',
       },
       contacts: [],
       links: [{ title: 'GitHub', url: 'https://example.com/tester' }],

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { fileHref, resumeJsonHref, type Build, type StepKey } from '../api/pdf';
+import { fileHref, cvJsonHref, type Build, type StepKey } from '../api/pdf';
 import type { Content, Job, Published, Skill } from '../api/types';
 import { getAppConfig } from '../config';
 import { formatDuration, formatPeriod, periodMonths, totalMonths } from '../shell/dates';
@@ -129,7 +129,7 @@ function SkillsPiece({ skills }: { readonly skills: readonly Skill[] }) {
   const { t } = useI18n();
   return (
     <Piece chunk="skills">
-      <Row kind="title" left={t('resume.skills')} right={skills.length} />
+      <Row kind="title" left={t('cv.skills')} right={skills.length} />
       {groupByLevel(skills).map(([level, names]) => (
         <div key={level}>
           {level ? <Row left={level} /> : null}
@@ -146,7 +146,7 @@ function AboutPiece({ content }: { readonly content: Content }) {
   const { t } = useI18n();
   return (
     <Piece chunk="about">
-      <Row kind="title" left={t('resume.about')} />
+      <Row kind="title" left={t('cv.about')} />
       {parseAbout(content.profile.about).map((block, index) =>
         block.kind === 'text' ? (
           <Text key={index}>{block.text}</Text>
@@ -170,7 +170,7 @@ function AboutPiece({ content }: { readonly content: Content }) {
           {content.education.map((item) => (
             <div key={`${item.institution}-${item.year}`}>
               <Row
-                left={t('resume.education')}
+                left={t('cv.education')}
                 right={[item.level, item.degree, item.year].filter(Boolean).join(', ')}
               />
               <Text>{[item.institution, item.city].filter(Boolean).join(', ')}</Text>
@@ -250,10 +250,10 @@ function absolute(href: string): string {
 
 function JsonPiece() {
   const { t, lang } = useI18n();
-  const href = absolute(resumeJsonHref(getAppConfig().apiUrl, lang));
+  const href = absolute(cvJsonHref(getAppConfig().apiUrl, lang));
   return (
     <Piece chunk="json">
-      <Row kind="title" left={t('resume.json')} />
+      <Row kind="title" left={t('cv.json')} />
       <Text>{`curl ${href}`}</Text>
       <Rule />
       <a className="tape-link" href={href} target="_blank" rel="noopener">

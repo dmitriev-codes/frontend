@@ -72,6 +72,6 @@ export function fileHref(apiUrl: string, url: string, base = window.location.hre
   return new URL(url, new URL(apiUrl, base)).href;
 }
 
-export function resumeJsonHref(apiUrl: string, lang: Lang): string {
+export function cvJsonHref(apiUrl: string, lang: Lang): string {
   return `${apiUrl}/cv.json?lang=${lang}`;
 }

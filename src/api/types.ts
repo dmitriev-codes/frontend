@@ -8,7 +8,7 @@ export interface Profile {
   readonly nickname: string;
   readonly location: string;
   readonly about: string;
-  readonly resume_updated_at: string;
+  readonly cv_updated_at: string;
 }
 
 export interface Contact {
