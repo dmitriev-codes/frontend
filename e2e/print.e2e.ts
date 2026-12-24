@@ -128,9 +128,8 @@ test.describe('tz-print §8 п.4: длинный кусок', () => {
     const { slot: line } = await frame(page);
 
     // прокрутка вниз: остаток выходит из щели, щель на месте
-    const step = Math.min(300, (line - (await frame(page)).top) / 2);
-    for (let i = 0; i < 80; i += 1) {
-      await wheel(page, step);
+    for (let i = 0; i < 40 && (await lines(piece)).last > line + 1; i += 1) {
+      await wheel(page, 300);
       await page.waitForTimeout(100);
     }
     await page.waitForTimeout(300);

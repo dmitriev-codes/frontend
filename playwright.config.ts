@@ -21,7 +21,7 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
   // схема телефона (docs/tz-mobile.md разд. 9) идёт только на своих размерах
-  testIgnore: '**/mobile.e2e.ts',
+  testIgnore: ['**/mobile.e2e.ts', '**/phone-print.e2e.ts'],
   outputDir: 'node_modules/.playwright/results',
   fullyParallel: true,
   timeout: 60_000,
@@ -47,6 +47,12 @@ export default defineConfig({
     ...PHONES.map(([name, width, height]) => ({
       name,
       testIgnore: [],
+      // эти две проверки на телефоне идут из phone-print.e2e.ts: там шаг колеса по высоте
+      // области ленты; остальное из print.e2e.ts и queue.e2e.ts идёт и здесь без правок
+      grepInvert: [
+        /tz-print §8 п\.4: длинный кусок .*первая строка у верха области/,
+        /§12 п\.2 и п\.6: сборка PDF заново .*после прокрутки ленты готовый кусок PDF/,
+      ],
       use: { viewport: { width, height } },
     })),
   ],

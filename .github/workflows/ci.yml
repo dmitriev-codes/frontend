@@ -34,9 +34,14 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: Browser tests phone 320-844, 390/1024/1440
+    name: Browser tests phone 320-844, 390/1024/1440 (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # 600 проверок на 10 размерах одним job не укладывались в 20 минут
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,11 +54,11 @@ jobs:
 
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: node_modules/.playwright/report
           retention-days: 7
 

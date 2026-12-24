@@ -9,7 +9,7 @@ import {
   tape,
   test,
 } from './support/fixtures';
-import { expectAtSlot, expectFed, settled, wheel } from './support/paper';
+import { expectFed, settled, wheel } from './support/paper';
 
 test.describe('§12 п.6: один принтер и очередь', () => {
   test('два быстрых нажатия дают два куска в том же порядке, клавиатура не блокируется', async ({
@@ -154,6 +154,6 @@ test.describe('§12 п.2 и п.6: сборка PDF заново (ответ се
       await page.waitForTimeout(100);
     }
     await settled(page);
-    await expectAtSlot(page, piece);
+    await expectFed(page, piece);
   });
 });
