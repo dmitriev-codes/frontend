@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { planTear, tearVariant, tornEdge, type TearBox } from './flight';
+import { planTear, tornEdge, type TearBox } from './flight';
 import './tear.css';
 
 function still(): boolean {
@@ -69,7 +69,7 @@ function fly(cut: () => void, refeed: () => void, done: () => void): Flight | nu
     viewWidth: layer.clientWidth,
     viewHeight: layer.clientHeight,
   };
-  const plan = planTear(tearVariant(), box);
+  const plan = planTear(box);
 
   const torn = document.createElement('div');
   torn.className = 'tear-fly';
