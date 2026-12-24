@@ -42,6 +42,8 @@ export const PDF_BYTES = Buffer.from(
  */
 export class Api {
   mode: 'cached' | 'build' = 'cached';
+  /** Длинный кусок «Опыта» у первого места (e2e/support/content.ts). */
+  long = false;
   posts = 0;
   /** Сколько шагов сборки уже «прошло» на сервере. */
   private open = 1;
@@ -82,7 +84,7 @@ export class Api {
       this.requests.push(`${request.method()} ${path}${url.search}`);
 
       if (path === '/content') {
-        return route.fulfill({ json: content(lang === 'en' ? 'en' : 'ru') });
+        return route.fulfill({ json: content(lang === 'en' ? 'en' : 'ru', this.long) });
       }
       if (path === '/resume/pdf' && request.method() === 'POST') {
         this.posts += 1;

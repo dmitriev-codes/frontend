@@ -1,0 +1,44 @@
+/* отрыв чека: слой поверх страницы, клавиши под ним нажимаются */
+
+.kassa.app.tear-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+  contain: strict;
+}
+
+.tear-layer * {
+  pointer-events: none;
+}
+
+.tear-fly {
+  position: absolute;
+  filter: var(--paper-shadow);
+  will-change: transform;
+}
+
+.tear-edge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.tear-layer .tape.tear-paper {
+  position: absolute;
+  left: 0;
+  margin: 0;
+  filter: none;
+}
+
+.tear-scrap {
+  position: absolute;
+  background: var(--paper);
+  will-change: transform, opacity;
+}
