@@ -38,6 +38,7 @@ export function Board({
     <>
       <div
         className="app-display home-board"
+        data-board
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 function cx(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ');
@@ -62,7 +62,11 @@ export function Wordmark({
 }) {
   return (
     <>
-      <p className={cx('wordmark', small && 'small')} aria-hidden="true">
+      <p
+        className={cx('wordmark', small && 'small')}
+        aria-hidden="true"
+        style={{ '--wordmark-chars': nickname.length } as CSSProperties}
+      >
         {nickname}
       </p>
       <h1 className="name">{name}</h1>

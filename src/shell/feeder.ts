@@ -48,6 +48,12 @@ export interface FeedOptions {
   readonly onFeeding: (feeding: boolean) => void;
   /** Всё, что было в очереди подачи, вышло или осталось в принтере. */
   readonly onIdle: () => void;
+  /**
+   * Сколько пикселей сверху области оставить над началом листа, px (телефон: место под табло,
+   * docs/tz-mobile.md §6 п.2, п.4). Первый кусок листа встаёт началом на эту линию, и прокрутка
+   * вверх до упора возвращает его туда. Без lead — 0, как от 1024 px.
+   */
+  readonly lead?: () => number;
 }
 
 const PIECE = '[data-chunk]';
@@ -142,10 +148,11 @@ export class Feeder {
       const observer = new ResizeObserver(() => {
         const next = area.clientHeight;
         if (next === height) return;
+        this.fill();
         // область стала выше или ниже: у щели остаётся то же место бумаги
         const released = area.scrollTop + height - this.spacerHeight;
         height = next;
-        this.setSpacer(Math.max(0, next - released));
+        this.setSpacer(Math.max(this.lead, next - released));
         this.scrollTo(released + this.spacerHeight - next);
       });
       observer.observe(area);
@@ -163,6 +170,25 @@ export class Feeder {
   /** Человек листал сам после момента at (performance.now()). */
   touchedSince(at: number): boolean {
     return this.touched > at;
+  }
+
+  /** Линия начала листа сменилась (табло показалось, скрылось, поменяло высоту). */
+  relead() {
+    this.fill();
+    if (!this.running) this.normalize();
+  }
+
+  /**
+   * Телефон (docs/tz-mobile.md §6 п.2): исходный чек короче места от табло до щели — под ним
+   * чистая бумага до щели, иначе верх чека не встанет под табло. Пока на листе один кусок.
+   */
+  private fill() {
+    const pieces = this.paper.querySelectorAll<HTMLElement>(PIECE);
+    const piece = pieces[0];
+    if (pieces.length !== 1 || !piece) return;
+    const lead = this.lead;
+    const edge = topIn(piece, this.area) - topIn(this.paper, this.area);
+    piece.style.minHeight = lead ? `${Math.floor(this.area.clientHeight - lead - edge)}px` : '';
   }
 
   /** Новый лист: вся бумага в принтере, очередь пуста. */
@@ -194,7 +220,12 @@ export class Feeder {
       this.seen.add(sheet);
       this.queue.push(sheet);
     }
+    this.fill();
     this.next();
+  }
+
+  private get lead(): number {
+    return this.options.lead?.() ?? 0;
   }
 
   private get spacerHeight(): number {
@@ -214,7 +245,7 @@ export class Feeder {
   private normalize() {
     const { area } = this;
     const released = area.scrollTop + area.clientHeight - this.spacerHeight;
-    const spacer = Math.max(0, area.clientHeight - released);
+    const spacer = Math.max(this.lead, area.clientHeight - released);
     const delta = this.spacerHeight - spacer;
     if (Math.abs(delta) < 1) return;
     const top = area.scrollTop - delta;
@@ -297,22 +328,21 @@ export class Feeder {
     this.next();
   }
 
-  /** Куда встать после подачи куска: короткий — конец у щели, длинный — начало у верха области. */
+  /**
+   * Куда встать после подачи куска: короткий — конец у щели, длинный — начало у верха области,
+   * первый кусок листа — начало на линии lead.
+   */
   private target(piece: HTMLElement): { start: number; end: number } {
     const { area } = this;
-    const top = this.pieceTop(piece);
+    const first = this.paper.querySelector(PIECE) === piece;
+    // первый кусок листа выходит вместе с зубчатым краем над ним
+    const top = topIn(first ? this.paper : piece, area);
     const bottom = topIn(piece, area) + piece.offsetHeight;
     const max = area.scrollHeight - area.clientHeight;
     return {
       start: Math.min(max, Math.max(0, top - area.clientHeight)),
-      end: Math.min(max, Math.max(0, bottom - area.clientHeight), top),
+      end: Math.min(max, Math.max(0, bottom - area.clientHeight), top - (first ? this.lead : 0)),
     };
-  }
-
-  /** Первый кусок листа выходит вместе с зубчатым краем над ним. */
-  private pieceTop(piece: HTMLElement): number {
-    const first = this.paper.querySelector(PIECE) === piece;
-    return topIn(first ? this.paper : piece, this.area);
   }
 
   private feed(piece: HTMLElement) {

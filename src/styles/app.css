@@ -225,27 +225,46 @@ body {
   }
 }
 
-/* до 1023: столбик «адрес, табло, строка, ссылки, лента», клавиатура закреплена внизу экрана.
-   Панель: строка под «Оторвать чек» (36 px, занята всегда) и клавиши по три в ряд по 48 px */
+/* до 1023: три слоя (docs/tz-mobile.md §3, docs/adr/0009). Шапка сверху, щель и панель внизу стоят
+   на месте; между ними область ленты. Табло лежит в той же клетке сетки, что и лента, но под ней:
+   бумага идёт вверх поверх табло и закрывает его. Страница не прокручивается, двигается только лента */
 @media (max-width: 1023.98px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html {
+    scrollbar-gutter: auto;
+  }
+
   .app {
+    --head: calc(var(--phone-head, 80px) + env(safe-area-inset-top));
+    --receipt-gap: var(--phone-receipt-gap, 12px);
     --rows: 2;
     --keys-gap: 8px;
     --panel-pad: 12px;
-    --tear-height: 36px;
-    --keys-height: calc(var(--rows) * 48px + (var(--rows) - 1) * var(--keys-gap));
-    --panel-height: calc(
+    --tear-height: var(--phone-strip, 36px);
+    --keys-height: calc(var(--rows) * var(--phone-key, 48px) + (var(--rows) - 1) * var(--keys-gap));
+    --dock: calc(
       var(--panel-pad) + var(--tear-height) + var(--keys-gap) + var(--keys-height) +
         var(--panel-pad) + env(safe-area-inset-bottom)
     );
-    --column: 560px;
+    --column: var(--tablet-column, 560px);
 
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
+    display: grid;
+    grid-template: 'head' var(--head) 'tape' minmax(0, 1fr) 'dock' var(--dock) / minmax(
+        0,
+        var(--column)
+      );
+    justify-content: center;
+    column-gap: 0;
     height: 100dvh;
     min-height: 0;
-    padding: 12px var(--side) var(--panel-height);
+    overflow: hidden;
+    padding: 0 var(--side);
   }
 
   .app:has(.keys > :nth-child(7)) {
@@ -253,59 +272,137 @@ body {
   }
 
   .app-side,
-  .app-panel {
+  .app-panel,
+  .app-status,
+  .app-status .status {
     display: contents;
   }
 
+  /* шапка: первая строка «Резюме» и RU/EN, вторая — остальные ссылки; адрес сайта не показывается.
+     Две строки по 44 px (область нажатия) в 80 px заходят друг на друга на 8 px; в перекрытии
+     выигрывает ближняя: у второй строки верхние 4 px срезаны clip-path, и нажатие идёт в первую */
   .app-host {
-    order: 0;
+    grid-area: head;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-top: env(safe-area-inset-top);
+    pointer-events: none;
   }
 
+  .app-host > span {
+    display: none;
+  }
+
+  .app-host .lang {
+    pointer-events: auto;
+  }
+
+  .app-links {
+    grid-area: head;
+    z-index: 2;
+    display: grid;
+    grid-template-rows: 36px 44px;
+    grid-auto-columns: max-content;
+    align-items: end;
+    gap: 0 var(--link-gap);
+    margin: 0;
+    padding-top: env(safe-area-inset-top);
+    pointer-events: none;
+  }
+
+  .app-links > * {
+    pointer-events: auto;
+  }
+
+  .app-links > :first-child {
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .app-links > :not(:first-child) {
+    grid-row: 2;
+    clip-path: inset(4px 0 0);
+  }
+
+  .app-links > :not(:first-child):focus-visible {
+    clip-path: none;
+  }
+
+  /* табло — под лентой в той же клетке; высота одна — по самой высокой строке (все строки в одной
+     клетке). Если до щели после него остаётся меньше --phone-paper-min, Feed ставит data-board-hidden */
   .app-display {
-    order: 1;
-    flex: none;
+    z-index: 0;
+    grid-area: tape;
+    align-self: start;
+    box-sizing: border-box;
+    padding-top: var(--receipt-gap);
     container-type: normal;
+    pointer-events: none;
+  }
+
+  .app[data-board-hidden] .app-display {
+    visibility: hidden;
   }
 
   .home-lines {
     zoom: 1;
   }
 
-  .app-status {
-    order: 2;
+  .home-line {
+    align-self: start;
   }
 
-  .app-links {
-    order: 3;
-    margin-top: 0;
+  /* счётчик «1/5» на телефоне не показывается */
+  .app-status .status > span:first-child {
+    display: none;
   }
 
-  /* щель сразу над панелью клавиш, область ленты — всё, что осталось под ссылками */
+  /* лента и щель над табло; на распорке бумаги нет — сквозь неё видно табло */
   .app-printer {
-    position: static;
-    flex: 1 1 0;
-    order: 4;
+    z-index: 1;
+    grid-area: tape;
+    position: relative;
     height: auto;
     min-height: 0;
     padding: 0;
   }
 
+  .app-tape {
+    --feed-gap: var(--receipt-gap);
+    --feed-room: var(--phone-paper-min, 200px);
+  }
+
+  .app-tape .tape {
+    width: 100%;
+  }
+
+  /* бумага уходит под шапку: верхние 8 px области растворяют её, а не режут по линии */
+  .app-tape {
+    mask-image: linear-gradient(transparent, #000 8px);
+  }
+
+  /* табло под бумагой (§5 п.6, голосование Г2 — вариант 3): строки растворяются над краем
+     бумаги, зубцы не режут буквы; --board-edge и --board-fade ставит Feed по прокрутке */
+  .app-display {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(var(--board-edge, 100vh) - var(--board-fade, 0px)),
+      transparent var(--board-edge, 100vh)
+    );
+  }
+
+  /* панель: строка под «Оторвать чек» (занята всегда) и клавиши */
   .app-controls {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    max-width: var(--column);
-    margin: 0 auto;
-    padding: calc(var(--panel-pad) + var(--tear-height) + var(--keys-gap)) var(--side)
+    grid-area: dock;
+    padding: calc(var(--panel-pad) + var(--tear-height) + var(--keys-gap)) 0
       calc(var(--panel-pad) + env(safe-area-inset-bottom));
-    background: var(--field);
   }
 
   /* узкая клавиша растёт под подпись со счётчиком («EXPERIENCE 10/10»), остальные делят остаток */
   .app-controls .keys {
-    --key-height: 48px;
+    --key-height: var(--phone-key, 48px);
     --key-gap: var(--keys-gap);
     grid-template-columns: repeat(3, minmax(min-content, 1fr));
   }
@@ -314,37 +411,18 @@ body {
     gap: 6px;
   }
 
-  .app-status .status {
-    min-height: 0;
-  }
-
   .app .app-status .key.app-tear {
     --key-height: var(--tear-height);
-    position: fixed;
-    right: max(var(--side), (100vw - var(--column)) / 2);
-    bottom: calc(var(--panel-height) - var(--panel-pad) - var(--tear-height));
     z-index: 2;
+    grid-area: dock;
+    align-self: start;
+    justify-self: end;
+    margin-top: var(--panel-pad);
   }
 }
 
-/* 721–1023: лента и панель не шире 560 px и стоят по центру */
+/* 721–1023: та же схема, колонка не шире 560 px и стоит по центру */
 @media (min-width: 721px) and (max-width: 1023.98px) {
-  .app {
-    align-items: center;
-  }
-
-  .app-host,
-  .app-display,
-  .app-status,
-  .app-links {
-    align-self: stretch;
-  }
-
-  .app-printer {
-    width: 100%;
-    max-width: var(--column);
-  }
-
   /* клавиши как на телефоне: в 560 px три клавиши в ряд с кеглем 1440 не помещаются */
   .app-controls .keys {
     --key-font: 700 21px/20px var(--font-receipt);
@@ -354,16 +432,5 @@ body {
   .app .app-status .key.app-tear {
     --key-font: 700 21px/20px var(--font-receipt);
     --key-pad: 10px;
-  }
-}
-
-@media (max-width: 720px) {
-  .app-host {
-    gap: 12px;
-    font-size: 15px;
-  }
-
-  .app-controls {
-    max-width: none;
   }
 }

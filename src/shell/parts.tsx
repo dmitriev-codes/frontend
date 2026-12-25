@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { displayClass, type DisplayScreen } from '../design';
 import { useI18n } from './i18n';
 
@@ -59,10 +59,41 @@ type KeyProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   readonly note?: ReactNode;
 };
 
-/** Клавиша: печатает свой кусок на ленту. */
-export function Key({ note, children, className, ...rest }: KeyProps) {
+/** Палец ушёл дальше этого (px) — это прокрутка или промах, а не нажатие. */
+const SLIP = 10;
+
+/**
+ * Клавиша: печатает свой кусок на ленту. Касание, при котором палец съехал, не нажимает её:
+ * случайное нажатие при прокрутке ленты не срабатывает (docs/tz-mobile.md §8).
+ */
+export function Key({ note, children, className, onClick, ...rest }: KeyProps) {
+  const start = useRef<{ x: number; y: number; slipped: boolean } | null>(null);
   return (
-    <button type="button" className={cx('key', className)} {...rest}>
+    <button
+      type="button"
+      className={cx('key', className)}
+      {...rest}
+      onPointerDown={(event) => {
+        start.current =
+          event.pointerType === 'mouse'
+            ? null
+            : { x: event.clientX, y: event.clientY, slipped: false };
+      }}
+      onPointerMove={(event) => {
+        const touch = start.current;
+        if (touch && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > SLIP) {
+          touch.slipped = true;
+        }
+      }}
+      onPointerCancel={() => {
+        if (start.current) start.current.slipped = true;
+      }}
+      onClick={(event) => {
+        const slipped = start.current?.slipped;
+        start.current = null;
+        if (!slipped) onClick?.(event);
+      }}
+    >
       {note === undefined ? children : <span>{children}</span>}
       {note === undefined ? null : <small>{note}</small>}
     </button>

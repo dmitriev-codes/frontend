@@ -1,8 +1,14 @@
-/* один экран: клавиша с ходом сборки, «Оторвать чек» под табло, куски ленты */
+/* один экран: клавиша с ходом сборки, «Оторвать чек» под табло, куски ленты;
+   до 1023 px — щель и панель, малые экраны, телефон на боку, чек на узкой бумаге */
 
 /* клавиша ждёт свой кусок: полупрозрачная, остальные работают */
 .app .key[aria-busy='true'] {
   opacity: 0.5;
+}
+
+/* клавиши откликаются сразу: без ожидания двойного касания */
+.app .key {
+  touch-action: manipulation;
 }
 
 /* «Оторвать чек»: маленькая белая клавиша справа в строке под табло */
@@ -19,4 +25,189 @@
   flex: none;
   width: var(--qr);
   height: var(--qr);
+}
+
+@media (max-width: 1023.98px) {
+  /* вырез и скруглённые углы телефона на боку: ничего важного под них не попадает */
+  .app {
+    padding-right: max(var(--side), env(safe-area-inset-right));
+    padding-left: max(var(--side), env(safe-area-inset-left));
+  }
+
+  /* щель на всю ширину бумаги и чуть шире: бумага уходит в прорезь, а не в стенку */
+  .app-printer .slot {
+    margin: 0 calc(-1 * var(--phone-slot-over, 6px));
+  }
+
+  .app-printer .slot::before {
+    width: calc(100% - 2 * var(--phone-slot-over, 6px));
+  }
+
+  .app-printer .slot::after {
+    width: calc(100% - 2 * var(--phone-slot-over, 6px) + 8px);
+  }
+
+  /* бумага темнеет только у самой прорези: последняя строка над щелью читается (Г4) */
+  .app-printer .slot::before {
+    height: var(--phone-slot-shade);
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.26), transparent);
+  }
+
+  /* панель — корпус принтера под щелью (губа щели шире на --phone-slot-over): строка под
+     «Оторвать чек» до первой печати — часть корпуса, а не дыра в фоне (§7.2: место занято всегда) */
+  .app-controls {
+    border-radius: 0 0 var(--phone-dock-radius) var(--phone-dock-radius);
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.2),
+      rgba(0, 0, 0, 0.1) var(--phone-strip)
+    );
+  }
+
+  /* подпись и счётчик на клавише в одну строку */
+  .app-controls .key,
+  .app .key.app-tear {
+    white-space: nowrap;
+  }
+
+  /* чек на узкой бумаге (docs/tz-mobile.md §6 п.5, §8): строки переносятся, а не вылезают */
+  .app .tape {
+    container-type: inline-size;
+  }
+
+  /* знак не шире бумаги: кегль по длине ника (буква знака — 0,43 кегля) */
+  .app .wordmark {
+    font-size: min(
+      var(--wordmark-size, 118px),
+      (100cqi - 2 * var(--tape-pad)) / (var(--wordmark-chars, 5) * 0.43)
+    );
+    line-height: 0.89;
+  }
+
+  .app .wordmark.small {
+    font-size: min(
+      var(--wordmark-small-size, 73px),
+      (100cqi - 2 * var(--tape-pad)) / (var(--wordmark-chars, 5) * 0.43)
+    );
+  }
+
+  /* две колонки: правая стоит справа, пока рядом помещается слово левой; иначе уходит строкой
+     ниже, к правому краю, и сама переносится, если длиннее бумаги */
+  .app .row {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .app .row > :first-child {
+    flex: 1 1 0;
+  }
+
+  .app .row > :nth-child(2) {
+    flex: 0 1 auto;
+    margin-left: auto;
+    white-space: normal;
+  }
+
+  /* почта и адреса переносятся по частям, не раздвигая чек */
+  .app .row a,
+  .app .text,
+  .app .item,
+  .app .line,
+  .app .company {
+    overflow-wrap: anywhere;
+  }
+
+  /* QR и ник рядом, пока помещаются; иначе ник под QR */
+  .app .contact {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+
+/* до 359 px: подпись со счётчиком помещается на клавише в обоих языках (не мельче 16 px) */
+@media (max-width: 359.98px) {
+  .app-controls .keys,
+  .app .key.app-tear {
+    --key-font: var(--phone-key-font-small, 700 18px/20px var(--font-receipt));
+  }
+}
+
+/* телефон на боку: шапка в одну строку с «Оторвать чек» перед RU/EN, табло нет,
+   клавиши в один ряд по шесть, без строки под «Оторвать чек» */
+@media (max-width: 1023.98px) and (max-height: 479.98px) {
+  /* колонка на всю ширину: в 560 px планшета шапка в одну строку не помещается */
+  .app {
+    --column: 100%;
+    --head: calc(var(--phone-head-side, 52px) + env(safe-area-inset-top));
+    --rows: 1;
+    --dock-pad: var(--phone-dock-pad-side, 8px);
+    --keys-height: calc(
+      var(--rows) * var(--phone-key-side, 40px) + (var(--rows) - 1) * var(--keys-gap)
+    );
+    --dock: calc(
+      var(--dock-pad) + var(--keys-height) + var(--dock-pad) + env(safe-area-inset-bottom)
+    );
+  }
+
+  .app:has(.keys > :nth-child(7)) {
+    --rows: 2;
+  }
+
+  /* поля телефона, а не планшета: на боку окно шире 720 px */
+  .app {
+    padding-right: max(var(--phone-side, 16px), env(safe-area-inset-right));
+    padding-left: max(var(--phone-side, 16px), env(safe-area-inset-left));
+  }
+
+  .app-host,
+  .app-links {
+    align-items: center;
+  }
+
+  .app-links {
+    grid-template-rows: 44px;
+    align-content: center;
+  }
+
+  .app-links > :first-child,
+  .app-links > :not(:first-child) {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .app .app-host .key.app-tear {
+    --key-height: var(--phone-strip, 36px);
+    --key-font: var(--phone-key-font, 700 21px/20px var(--font-receipt));
+    --key-pad: var(--phone-key-pad, 10px);
+    flex: none;
+    margin-right: var(--keys-gap);
+    pointer-events: auto;
+  }
+
+  /* бумага и щель — колонкой планшета по центру: чек во всю ширину окна не читается */
+  .app-printer {
+    justify-self: center;
+    width: 100%;
+    max-width: var(--tablet-column, 560px);
+  }
+
+  /* табло не показывается: Feed прячет его, лист начинается сразу под шапкой */
+  .app-tape {
+    --feed-room: 100dvh;
+  }
+
+  .app-display {
+    display: none;
+  }
+
+  /* корпуса под щелью нет: строки под «Оторвать чек» нет, клавиши шире бумаги */
+  .app-controls {
+    padding: var(--dock-pad) 0 calc(var(--dock-pad) + env(safe-area-inset-bottom));
+    background: none;
+  }
+
+  .app-controls .keys {
+    --key-height: var(--phone-key-side, 40px);
+    grid-template-columns: repeat(6, minmax(min-content, 1fr));
+  }
 }

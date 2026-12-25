@@ -15,13 +15,15 @@ interface Props {
   /** Подача всего, что на ленте, закончилась: принтер берёт следующий кусок. */
   readonly onFed?: () => void;
   readonly feed?: Ref<FeedHandle>;
+  /** «Оторвать чек» в шапке перед RU/EN — на телефоне на боку; иначе он под табло (board). */
+  readonly tear?: ReactNode;
 }
 
 /**
  * Касса: адрес и RU/EN, табло, клавиатура и ссылки слева, принтер с лентой справа.
- * Раскладка по ширине окна — в styles/app.css.
+ * Раскладка по ширине окна — в styles/app.css, низ и телефон на боку — в till/till.css.
  */
-export function Kassa({ board, controls, tape, onFed, feed }: Props) {
+export function Kassa({ board, controls, tape, onFed, feed, tear }: Props) {
   const { t } = useI18n();
   // принтер после загрузки — новый элемент, а не сдвиг старого: «печать» сменяется чеком без прыжка (CLS)
   const printed = useContent().state.status;
@@ -32,13 +34,16 @@ export function Kassa({ board, controls, tape, onFed, feed }: Props) {
         {t('skip')}
       </a>
       <div className="app-side">
-        <header className="app-host">
+        <header className="app-host" data-head>
           <span>{window.location.host}</span>
+          {tear}
           <LangKey />
         </header>
         <main className="app-panel" tabIndex={-1}>
           {board}
-          <div className="app-controls">{controls}</div>
+          <div className="app-controls" data-panel>
+            {controls}
+          </div>
           <Links />
         </main>
       </div>
