@@ -30,7 +30,10 @@ export interface FeedStyle {
   readonly pull: number;
   /** Шаг протяжки, мс. */
   readonly pullTick: number;
-  /** Самый длинный шаг протяжки, px: меньше самой низкой строки ленты. */
+  /**
+   * Самый длинный шаг протяжки и рывка после отрыва, когда кадры опаздывают, px: меньше самой
+   * низкой строки ленты.
+   */
   readonly pullLine: number;
   /** Исходный чек после отрыва выходит без пауз и не дольше, мс (§4: весь отрыв ≤ 1,6 с). */
   readonly refeed: number;
@@ -376,22 +379,33 @@ export class Feeder {
 
     // после отрыва — те же рывки блоками, но к сроку по часам (весь отрыв ≤ 1,6 с): запас
     // времени сверх кадра на рывок делится на оставшиеся паузы; нет запаса — рывок в строку
-    // каждый кадр, без пауз; на медленной машине кадры реже, а срок тот же
+    // каждый кадр, без пауз; на медленной машине кадры реже, а срок тот же: кадр, который
+    // пришёл позже, несёт рывок длиннее, но не длиннее pullLine — строка всё равно по частям
+    let beat = FRAME;
+    let chained = 0;
     const refeeding = (deadline: number, burst: number) => {
+      const clock = performance.now();
+      if (chained) beat = Math.max(FRAME, clock - chained);
       const now = area.scrollTop;
-      const left = deadline - performance.now();
+      const left = deadline - clock;
       const frames = Math.ceil((end - now) / style.line);
-      const spare = left - frames * FRAME;
+      const spare = left - frames * beat;
       // неровность рывков — из того же запаса, но паузам его достаётся больше
       const loose = Math.min(1, Math.max(0, spare) / Math.max(left, FRAME));
-      const size = style.line * (1 - Math.random() * style.jitter * loose);
+      const due = (end - now) / Math.max(1, Math.floor(left / beat));
+      const size = Math.min(
+        style.pullLine,
+        Math.max(style.line * (1 - Math.random() * style.jitter * loose), due),
+      );
       this.scrollTo(Math.min(end, now + size));
+      chained = 0;
       if (area.scrollTop >= end - 1 || area.scrollTop <= now + 0.5) {
         if (left - FRAME >= 2 * style.settle) this.recoil();
         else this.done();
         return;
       }
       if (burst > 1) {
+        chained = clock;
         this.after(0, () => refeeding(deadline, burst - 1));
         return;
       }
@@ -404,6 +418,7 @@ export class Feeder {
           ? Math.min(wobble(style.pause, style.jitter), Math.max(share + FRAME, 2 * FRAME))
           : 0;
       const next = Math.max(1, Math.round(wobble(style.burst, style.jitter)));
+      if (!rest) chained = clock;
       this.after(rest, () => refeeding(deadline, next));
     };
 
